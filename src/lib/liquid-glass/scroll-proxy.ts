@@ -317,59 +317,30 @@ export class ScrollBackdropProxy {
       drawn = true;
     }
 
-    // 4) Draw crisp visible text inside <main> intersecting the Navbar band
-    const range = document.createRange();
-    const walker = document.createTreeWalker(mainEl, NodeFilter.SHOW_TEXT);
-    let node: Node | null;
-    let textDrawnCount = 0;
-
-    while ((node = walker.nextNode()) && textDrawnCount < 60) {
-      const text = node.nodeValue?.trim();
-      if (!text) continue;
-      const parent = node.parentElement;
-      if (!parent) continue;
-      const pr = parent.getBoundingClientRect();
-      if (!intersects(pr)) continue;
-
-      const style = window.getComputedStyle(parent);
-      if (
-        style.visibility === 'hidden' ||
-        style.display === 'none' ||
-        parseFloat(style.opacity) < 0.05
-      ) {
+    // 4) Softly hint large headings only (avoid sharp body/tag text colliding with Navbar labels)
+    const headings = mainEl.querySelectorAll<HTMLElement>('h1, h2, h3');
+    for (let i = 0; i < headings.length; i++) {
+      const el = headings[i];
+      const r = el.getBoundingClientRect();
+      if (!intersects(r)) continue;
+      const style = window.getComputedStyle(el);
+      if (style.visibility === 'hidden' || parseFloat(style.opacity) < 0.05) {
         continue;
       }
-
-      range.selectNodeContents(node);
-      const rects = range.getClientRects();
-      if (rects.length === 0) continue;
-
-      const firstRect = rects[0];
-      if (!intersects(firstRect)) continue;
-
-      const fontSize = parseFloat(style.fontSize) || 14;
+      const text = el.textContent?.trim();
+      if (!text) continue;
+      const fontSize = parseFloat(style.fontSize) || 16;
+      ctx.save();
+      ctx.globalAlpha = 0.32;
       ctx.font = `${style.fontWeight} ${fontSize}px ${style.fontFamily}`;
       ctx.fillStyle = style.color;
       ctx.textBaseline = 'top';
       ctx.textAlign = 'left';
-
-      // Clip to parent bounds so single-line/truncated text matches DOM layout
-      ctx.save();
       ctx.beginPath();
-      ctx.rect(
-        pr.left - bandLeft,
-        pr.top - bandTop,
-        pr.width,
-        pr.height
-      );
+      ctx.rect(r.left - bandLeft, r.top - bandTop, r.width, r.height);
       ctx.clip();
-      ctx.fillText(
-        text,
-        firstRect.left - bandLeft,
-        firstRect.top - bandTop + (firstRect.height - fontSize) * 0.15
-      );
+      ctx.fillText(text, r.left - bandLeft, r.top - bandTop);
       ctx.restore();
-      textDrawnCount++;
       drawn = true;
     }
 

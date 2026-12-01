@@ -282,12 +282,18 @@ export const Navbar: React.FC<NavbarProps> = ({
         parseFloat(window.getComputedStyle(document.documentElement).fontSize) ||
         16;
 
-      // ---- Layer 1: Outer Navbar Capsule (Pure Crystal Liquid Glass matching Tab Capsule) ----
+      // ---- Layer 1: Outer Navbar Capsule (Balanced Liquid Glass per SKILL.md LiquidBottomTabs) ----
+      const isCompactBar = shellRect.width < 720 || shellRect.height > 72;
       const outerRadius = Math.min(
         getBorderRadiusPx(shellRef.current, shellRect.height * 0.5),
         shellRect.height * 0.5
       );
-      const outerRefractionH = Math.min(22, shellRect.height * 0.42);
+      // Keep bevel thickness proportional and bounded so tall 2-row mobile bars never
+      // fold distant vertical card edges into a thick vertical refraction tube.
+      const outerRefractionH = isCompactBar
+        ? Math.min(13, outerRadius * 0.85, shellRect.height * 0.22)
+        : Math.min(18, shellRect.height * 0.34);
+      const outerRefractionAmt = isCompactBar ? 15 : 22;
 
       const outerGlass: GlassDrawParams = {
         centerCss: [
@@ -299,35 +305,35 @@ export const Navbar: React.FC<NavbarProps> = ({
         rotation: 0,
         cornerRadiiCss: [outerRadius, outerRadius, outerRadius, outerRadius],
         refractionHeightCss: outerRefractionH,
-        refractionAmountCss: 44,
+        refractionAmountCss: outerRefractionAmt,
         depthEffect: 0, // Per SKILL.md LiquidBottomTabs: pure perpendicular bevel on wide bars
-        chromaticAberration: 1.0,
-        brightness: isDark ? 0.02 : 0.035,
-        contrast: isDark ? 1.06 : 1.05,
-        saturation: isDark ? 1.75 : 1.68,
+        chromaticAberration: 0, // Per SKILL.md LiquidBottomTabs 外栏: 0 avoids straight-edge rainbow stripes on 2-row mobile bars
+        brightness: isDark ? 0.02 : 0.055,
+        contrast: isDark ? 1.04 : 0.99,
+        saturation: isDark ? 1.55 : 1.48,
         tintColor: [0, 0, 0, 0],
         surfaceColor: isDark
-          ? [0.03, 0.07, 0.16, 0.14]
-          : [1.0, 1.0, 1.0, 0.08],
-        highlightType: 1, // Hairline diagonal additive specular so outer 3px lens bevel stays unobstructed
+          ? [0.055, 0.088, 0.175, 0.4]
+          : [0.985, 0.992, 1.0, 0.38],
+        highlightType: 1, // Crisp diagonal additive specular rim
         highlightColor: isDark
-          ? [0.82, 0.96, 1.0, 0.85]
-          : [1.0, 1.0, 1.0, 0.96],
-        highlightWidthCss: 1.0,
-        highlightBlurCss: 0.7,
+          ? [0.82, 0.95, 1.0, 0.76]
+          : [1.0, 1.0, 1.0, 0.94],
+        highlightWidthCss: 1.25,
+        highlightBlurCss: 0.95,
         highlightAngle: la.current,
-        highlightFalloff: 1.0,
-        highlightAlpha: isDark ? 0.82 : 0.78,
+        highlightFalloff: 1.05,
+        highlightAlpha: isDark ? 0.82 : 0.88,
         shadowColor: isDark
           ? [0.01, 0.02, 0.06, 0.52]
           : [0.05, 0.1, 0.22, 0.11],
-        shadowRadiusCss: isDark ? 20 : 18,
-        shadowOffsetCss: [0, isDark ? 7 : 6],
+        shadowRadiusCss: isDark ? 18 : 16,
+        shadowOffsetCss: [0, isDark ? 6 : 5],
         innerShadowColor: isDark
-          ? [0.0, 0.02, 0.06, 0.22]
+          ? [0.0, 0.02, 0.06, 0.2]
           : [0.06, 0.14, 0.28, 0.06],
-        innerShadowRadiusCss: 5,
-        innerShadowOffsetCss: [0, 2],
+        innerShadowRadiusCss: 4.5,
+        innerShadowOffsetCss: [0, 1.8],
         pressProgress: 0,
         pressNormPos: [0.5, 0.5],
       };
@@ -526,17 +532,17 @@ export const Navbar: React.FC<NavbarProps> = ({
           scale: [phys.scaleX, phys.scaleY],
           rotation: 0,
           cornerRadiiCss: [radius, radius, radius, radius],
-          refractionHeightCss: 9 + 4 * p,
-          refractionAmountCss: 16 + 8 * p,
-          depthEffect: 0.35,
-          chromaticAberration: 0.48 + 0.52 * Math.max(h * 0.5, p),
-          brightness: isDark ? 0.03 + 0.03 * h : 0.035 + 0.025 * h,
-          contrast: 1.04,
-          saturation: 1.5,
+          refractionHeightCss: 7 + 3 * p,
+          refractionAmountCss: 12 + 6 * p,
+          depthEffect: 0.2,
+          chromaticAberration: 0.2 + 0.45 * Math.max(h * 0.5, p),
+          brightness: isDark ? 0.025 + 0.03 * h : 0.03 + 0.02 * h,
+          contrast: 1.03,
+          saturation: 1.42,
           tintColor,
           surfaceColor: isDark
-            ? [0.1, 0.18, 0.32, 0.16 * (1 - p * 0.6) + 0.06 * h]
-            : [1.0, 1.0, 1.0, 0.19 * (1 - p * 0.6) + 0.08 * h],
+            ? [0.1, 0.17, 0.3, 0.24 * (1 - p * 0.55) + 0.06 * h]
+            : [1.0, 1.0, 1.0, 0.3 * (1 - p * 0.55) + 0.08 * h],
           highlightType: 1,
           highlightColor: isDark
             ? [0.84, 0.96, 1.0, 0.86]
@@ -573,7 +579,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         weatherCanvas: weatherCanvasEl,
         scrollProxyCanvas: proxy.canvas,
         hasScrollProxy: proxy.hasContent,
-        outerBlurCss: 0,
+        outerBlurCss: isDark ? 4.5 : 4.2,
         outerGlass,
         tabs: tabsPayload,
         buttons,
