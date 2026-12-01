@@ -54,10 +54,16 @@ function getDevAllowedOrigins() {
   return [...origins];
 }
 
+// VPS / Docker self-hosting builds opt into `output: 'standalone'` so the
+// runtime image only carries traced files instead of the whole node_modules.
+// Cloudflare (OpenNext) builds leave it undefined and keep their own pipeline.
+const isStandaloneBuild = process.env.BUILD_TARGET === 'standalone';
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
   allowedDevOrigins: getDevAllowedOrigins(),
+  ...(isStandaloneBuild ? { output: 'standalone' } : {}),
   env,
   pageExtensions: isDev
     ? ['tsx', 'ts', 'jsx', 'js', 'dev.tsx', 'dev.ts']

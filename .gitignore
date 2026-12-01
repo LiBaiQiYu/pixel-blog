@@ -12,3 +12,6 @@ dist
 .gallery-admin.env
 .wrangler
 .dev.vars
+
+# 本地生成的部署密钥（绝不提交）
+.deploy-keys

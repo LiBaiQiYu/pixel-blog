@@ -1,0 +1,12 @@
+# 部署脚本必须在 Linux 上以 LF 运行：
+# 仓库若按 Windows 的 core.autocrlf=true 检出成 CRLF，
+# 服务器上会报 "bad interpreter: /usr/bin/env bash^M"。
+deploy/*.sh text eol=lf
+.github/workflows/*.yml text eol=lf
+
+# 需要保持原样的二进制/资源
+*.png binary
+*.jpg binary
+*.webp binary
+*.wav binary
+*.mp4 binary

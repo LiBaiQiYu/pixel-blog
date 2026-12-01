@@ -1,0 +1,146 @@
+# ---------------------------------------------------------------------------
+# Pixel Blog → 自建服务器（VPS / 1Panel）自动部署
+#
+# 流程：push main → 云端构建 standalone 产物 → 上传产物和部署脚本 →
+#       SSH 执行 remote-deploy.sh（切版本 + 重启容器 + 健康检查 + 失败回滚）
+#
+# 为什么在 CI 构建而不是在服务器构建：
+#   next build 峰值内存约 2GB，2C2G 的机器跑构建容易 OOM。
+#   云端构建完只传 40MB 左右的产物，服务器全程不承担构建内存。
+#
+# 需要的 GitHub Secrets：
+#   SSH_HOST          服务器 IP 或域名
+#   SSH_USER          登录用户（对 /opt/pixel-blog 有写权限，能执行 docker）
+#   SSH_PRIVATE_KEY   对应私钥内容
+#   SSH_PORT          可选，默认 22
+#   SSH_KNOWN_HOSTS   可选，ssh-keyscan <host> 的输出；不填则首次连接自动接受
+#
+# 需要的 GitHub Variables（构建期内联，改完必须重新构建才生效）：
+#   NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN
+#   NEXT_PUBLIC_STATS_API_URL
+#   NEXT_PUBLIC_BLOG_IMAGE_BASE_URL
+#   NEXT_PUBLIC_BLOG_INDEX_URL        可选
+#   NEXT_PUBLIC_GALLERY_BASE_URL      可选
+#   NEXT_PUBLIC_WEATHER_API_ENDPOINT  可选
+# ---------------------------------------------------------------------------
+name: Deploy to VPS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# 同一时间只允许一次部署，避免两个 release 竞争 current 符号链接
+concurrency:
+  group: deploy-vps
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  # 让 next.config.mjs 输出 standalone；Cloudflare 构建不受影响
+  BUILD_TARGET: standalone
+  APP_DIR: /opt/pixel-blog
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Build (standalone)
+        env:
+          NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN: ${{ vars.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN }}
+          NEXT_PUBLIC_STATS_API_URL: ${{ vars.NEXT_PUBLIC_STATS_API_URL }}
+          NEXT_PUBLIC_BLOG_IMAGE_BASE_URL: ${{ vars.NEXT_PUBLIC_BLOG_IMAGE_BASE_URL }}
+          NEXT_PUBLIC_BLOG_INDEX_URL: ${{ vars.NEXT_PUBLIC_BLOG_INDEX_URL }}
+          NEXT_PUBLIC_GALLERY_BASE_URL: ${{ vars.NEXT_PUBLIC_GALLERY_BASE_URL }}
+          NEXT_PUBLIC_WEATHER_API_ENDPOINT: ${{ vars.NEXT_PUBLIC_WEATHER_API_ENDPOINT }}
+          NEXT_TELEMETRY_DISABLED: '1'
+        run: npm run build
+
+      - name: Assemble standalone artifact
+        run: |
+          set -euo pipefail
+          test -f .next/standalone/server.js || { echo '缺少 .next/standalone/server.js'; exit 1; }
+
+          # Next 的 standalone 产物不含 static 和 public，需要手动并进去
+          mkdir -p .next/standalone/.next
+          cp -r .next/static .next/standalone/.next/static
+          if [ -d public ]; then cp -r public .next/standalone/public; fi
+          # 缓存目录由容器运行期创建
+          rm -rf .next/standalone/.next/cache
+
+          tar -czf pixel-blog.tar.gz -C .next/standalone .
+          echo "artifact: $(du -h pixel-blog.tar.gz | cut -f1)"
+
+      - name: Upload artifact for inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: pixel-blog-standalone
+          path: pixel-blog.tar.gz
+          retention-days: 7
+
+      - name: Setup SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          PORT="${SSH_PORT:-22}"
+          echo "SSH_PORT_RESOLVED=$PORT" >> "$GITHUB_ENV"
+
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+
+          if [ -n "$SSH_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+            echo "SSH_STRICT=yes" >> "$GITHUB_ENV"
+          else
+            # 未配置 known_hosts 时首次连接自动信任；安全性依赖私钥本身
+            ssh-keyscan -p "$PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+            echo "SSH_STRICT=accept-new" >> "$GITHUB_ENV"
+          fi
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Upload artifact and deploy script
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+        run: |
+          set -euo pipefail
+          scp -P "$SSH_PORT_RESOLVED" -o StrictHostKeyChecking="$SSH_STRICT" -i ~/.ssh/id_deploy \
+            pixel-blog.tar.gz "$SSH_USER@$SSH_HOST:/tmp/pixel-blog.tar.gz"
+          # 部署脚本随代码更新，每次一起推上去
+          scp -P "$SSH_PORT_RESOLVED" -o StrictHostKeyChecking="$SSH_STRICT" -i ~/.ssh/id_deploy \
+            deploy/remote-deploy.sh "$SSH_USER@$SSH_HOST:$APP_DIR/remote-deploy.sh.new"
+
+      - name: Run remote deploy
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+        run: |
+          set -euo pipefail
+          ssh -p "$SSH_PORT_RESOLVED" -o StrictHostKeyChecking="$SSH_STRICT" -i ~/.ssh/id_deploy \
+            "$SSH_USER@$SSH_HOST" \
+            "set -Eeuo pipefail; mkdir -p '$APP_DIR'; mv '$APP_DIR/remote-deploy.sh.new' '$APP_DIR/remote-deploy.sh'; chmod +x '$APP_DIR/remote-deploy.sh'; cd '$APP_DIR'; APP_DIR='$APP_DIR' ./remote-deploy.sh /tmp/pixel-blog.tar.gz"
+
+      - name: Cleanup SSH key
+        if: always()
+        run: rm -f ~/.ssh/id_deploy

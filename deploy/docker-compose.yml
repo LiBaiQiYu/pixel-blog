@@ -1,0 +1,65 @@
+# Pixel Blog — 自建服务器部署（1Panel + Docker Compose）
+#
+# 目录约定（服务器 /opt/pixel-blog/）：
+#   releases/<时间戳>/   每次部署解包的产物（server.js + .next + public + node_modules）
+#   current -> releases/<时间戳>
+#   shared/.env          运行期密钥，只存在服务器上，权限 600
+#   docker-compose.yml   本文件
+#
+# 构建不在服务器上执行：GitHub Actions 用 BUILD_TARGET=standalone 构建，
+# 把 40MB 左右的产物 scp 过来，这里只负责挂载运行。
+# 2C2G 的机器因此完全不必承担 next build 约 2GB 的内存峰值。
+
+services:
+  pixel-blog:
+    # 只运行预构建产物，所以用官方 Node 镜像即可，无需自建镜像。
+    # 用 Debian slim 而不是 alpine：构建机是 glibc，产物里的 sharp / @swc
+    # 原生二进制也是 glibc 版本，换成 musl 的 alpine 会加载失败。
+    # Docker Hub 拉取慢时可换成 1Panel 镜像加速器里的同版本镜像。
+    image: node:22-bookworm-slim
+    container_name: pixel-blog
+    restart: unless-stopped
+    working_dir: /app
+    command: ['node', 'server.js']
+
+    # 只监听回环地址。对外访问走 1Panel「网站 → 反向代理 → http://127.0.0.1:3000」，
+    # HTTPS、gzip/brotli 由 OpenResty 负责，容器不直接暴露公网。
+    ports:
+      - '127.0.0.1:3000:3000'
+
+    environment:
+      NODE_ENV: production
+      NEXT_TELEMETRY_DISABLED: '1'
+      PORT: '3000'
+      # 必须显式设置：Docker 默认把 HOSTNAME 设为容器 ID，
+      # 那样 standalone server 会绑到一个不存在的网卡上导致端口不通。
+      HOSTNAME: 0.0.0.0
+
+    # 运行期密钥（和风天气私钥等）。
+    # 注意：NEXT_PUBLIC_* 在构建时已内联进产物，写在这里不会生效，改了要重新构建。
+    env_file:
+      - ./shared/.env
+
+    volumes:
+      # 预构建产物。current 是符号链接，Docker 在创建容器时解析；
+      # 所以每次切换版本后必须 --force-recreate（deploy.sh 已处理）。
+      - ./current:/app
+
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 25s
+
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
