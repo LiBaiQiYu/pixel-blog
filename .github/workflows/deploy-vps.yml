@@ -98,19 +98,26 @@ jobs:
         env:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
           SSH_PORT: ${{ secrets.SSH_PORT }}
           SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
         run: |
           set -euo pipefail
+          test -n "${SSH_HOST}" || { echo '缺少 GitHub Secret: SSH_HOST'; exit 1; }
+          test -n "${SSH_USER}" || { echo '缺少 GitHub Secret: SSH_USER'; exit 1; }
+          test -n "${SSH_PRIVATE_KEY}" || { echo '缺少 GitHub Secret: SSH_PRIVATE_KEY'; exit 1; }
+
           PORT="${SSH_PORT:-22}"
           echo "SSH_PORT_RESOLVED=$PORT" >> "$GITHUB_ENV"
 
           mkdir -p ~/.ssh
-          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_deploy
+          chmod 700 ~/.ssh
+          # 去除 Windows 复制私钥可能带入的 CRLF (\r)
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_deploy
           chmod 600 ~/.ssh/id_deploy
 
           if [ -n "$SSH_KNOWN_HOSTS" ]; then
-            printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+            printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
             echo "SSH_STRICT=yes" >> "$GITHUB_ENV"
           else
             # 未配置 known_hosts 时首次连接自动信任；安全性依赖私钥本身
@@ -125,11 +132,12 @@ jobs:
           SSH_USER: ${{ secrets.SSH_USER }}
         run: |
           set -euo pipefail
-          scp -P "$SSH_PORT_RESOLVED" -o StrictHostKeyChecking="$SSH_STRICT" -i ~/.ssh/id_deploy \
+          SSH_OPTS=(-o StrictHostKeyChecking="$SSH_STRICT" -o BatchMode=yes -o ConnectTimeout=20 -i ~/.ssh/id_deploy)
+          scp -P "$SSH_PORT_RESOLVED" "${SSH_OPTS[@]}" \
             pixel-blog.tar.gz "$SSH_USER@$SSH_HOST:/tmp/pixel-blog.tar.gz"
-          # 部署脚本随代码更新，每次一起推上去
-          scp -P "$SSH_PORT_RESOLVED" -o StrictHostKeyChecking="$SSH_STRICT" -i ~/.ssh/id_deploy \
-            deploy/remote-deploy.sh "$SSH_USER@$SSH_HOST:$APP_DIR/remote-deploy.sh.new"
+          # 先传到 /tmp，避免 $APP_DIR 尚未创建导致 scp 失败
+          scp -P "$SSH_PORT_RESOLVED" "${SSH_OPTS[@]}" \
+            deploy/remote-deploy.sh "$SSH_USER@$SSH_HOST:/tmp/remote-deploy.sh.new"
 
       - name: Run remote deploy
         env:
@@ -137,9 +145,9 @@ jobs:
           SSH_USER: ${{ secrets.SSH_USER }}
         run: |
           set -euo pipefail
-          ssh -p "$SSH_PORT_RESOLVED" -o StrictHostKeyChecking="$SSH_STRICT" -i ~/.ssh/id_deploy \
+          ssh -p "$SSH_PORT_RESOLVED" -o StrictHostKeyChecking="$SSH_STRICT" -o BatchMode=yes -o ConnectTimeout=20 -i ~/.ssh/id_deploy \
             "$SSH_USER@$SSH_HOST" \
-            "set -Eeuo pipefail; mkdir -p '$APP_DIR'; mv '$APP_DIR/remote-deploy.sh.new' '$APP_DIR/remote-deploy.sh'; chmod +x '$APP_DIR/remote-deploy.sh'; cd '$APP_DIR'; APP_DIR='$APP_DIR' ./remote-deploy.sh /tmp/pixel-blog.tar.gz"
+            "set -Eeuo pipefail; mkdir -p '$APP_DIR'; mv /tmp/remote-deploy.sh.new '$APP_DIR/remote-deploy.sh'; chmod +x '$APP_DIR/remote-deploy.sh'; cd '$APP_DIR'; APP_DIR='$APP_DIR' ./remote-deploy.sh /tmp/pixel-blog.tar.gz"
 
       - name: Cleanup SSH key
         if: always()

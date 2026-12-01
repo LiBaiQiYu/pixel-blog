@@ -13,5 +13,9 @@ dist
 .wrangler
 .dev.vars
 
-# ±¾µØÉú³ÉµÄ²¿ÊğÃÜÔ¿£¨¾ø²»Ìá½»£©
+# æœ¬åœ°ç”Ÿæˆçš„éƒ¨ç½²å¯†é’¥ï¼ˆç»ä¸æäº¤ï¼‰
 .deploy-keys
+
+# æœ¬é¡¹ç›® CI ä¸ Cloudflare ç»Ÿä¸€ä½¿ç”¨ package-lock.json (npm ci)
+pnpm-lock.yaml
+pnpm-workspace.yaml
