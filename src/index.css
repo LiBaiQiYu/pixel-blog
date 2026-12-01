@@ -157,6 +157,32 @@ html.dark ::selection {
     inset 0 1px 1.5px 0 rgba(255, 255, 255, 0.5);
 }
 
+/* WebGL2 Liquid Glass Navbar Overrides (glass surface & springs driven by GPU) */
+.navbar-gl-shell {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+button.navbar-gl-btn,
+button.navbar-gl-tab {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+button.navbar-gl-btn:not(:disabled):hover,
+button.navbar-gl-btn:not(:disabled):active,
+button.navbar-gl-tab:not(:disabled):hover,
+button.navbar-gl-tab:not(:disabled):active {
+  transform: none !important;
+  filter: none !important;
+}
+
 /* Pixel Background Matrix (rem-based to scale on 2K / 4K) */
 .bg-pixel-matrix {
   background-size: 1.5rem 1.5rem;

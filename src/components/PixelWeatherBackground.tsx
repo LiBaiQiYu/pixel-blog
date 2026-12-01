@@ -1516,6 +1516,7 @@ export const PixelWeatherBackground: React.FC<PixelWeatherBackgroundProps> = ({
     >
       <canvas
         ref={canvasRef}
+        data-weather-bg-canvas="true"
         className="w-full h-full"
         style={{ imageRendering: 'pixelated' }}
       />

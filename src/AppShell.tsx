@@ -36,7 +36,7 @@ import { useWeather } from './hooks/useWeather';
 import { isWeatherKind, resolveWeatherVisual } from './utils/weather';
 import type { WeatherKind } from './types/weather';
 import { pixelAudio } from './utils/sound';
-import type { MusicMood } from './utils/sound';
+import type { MusicContext } from './utils/sound';
 import { Eye, Terminal, LayoutGrid, Settings, Minimize2, Github } from 'lucide-react';
 import { generateRandomSeed } from './components/PixelArtwork';
 import {
@@ -347,20 +347,16 @@ export const AppShell: React.FC<AppShellProps> = ({
     ? weatherPreviewIntensity ?? 1
     : weatherVisual.intensity;
 
-  const musicMood = useMemo<MusicMood>(() => {
-    if (
-      ['thunder', 'hail', 'sand', 'wind'].includes(effectiveWeatherKind)
-    ) {
-      return 'storm';
-    }
-    if (['rain', 'sleet', 'fog', 'haze'].includes(effectiveWeatherKind)) {
-      return 'rain';
-    }
-    if (effectiveWeatherKind === 'snow') return 'night';
-    if (localHour >= 21 || localHour < 6) return 'night';
-    if (localHour >= 17) return 'dusk';
-    return 'day';
-  }, [effectiveWeatherKind, localHour]);
+  // 背景音乐由「天气 + 时刻 + 强度」实时生成；预览天气/时间时同步跟随。
+  const musicHour = weatherPreviewHour ?? localHour;
+  const musicContext = useMemo<MusicContext>(
+    () => ({
+      kind: effectiveWeatherKind,
+      hour: musicHour,
+      intensity: effectiveWeatherIntensity,
+    }),
+    [effectiveWeatherKind, musicHour, effectiveWeatherIntensity]
+  );
 
   useEffect(() => {
     const timer = window.setInterval(
@@ -372,8 +368,8 @@ export const AppShell: React.FC<AppShellProps> = ({
 
   useEffect(() => {
     if (!musicEnabled) return;
-    void pixelAudio.setMusicMood(musicMood);
-  }, [musicEnabled, musicMood]);
+    pixelAudio.updateMusic(musicContext);
+  }, [musicEnabled, musicContext]);
 
   // Elastic back-to-list button: flies into the navbar's left side on scroll down
   const backOriginRef = useRef<HTMLButtonElement | null>(null);
@@ -574,7 +570,7 @@ export const AppShell: React.FC<AppShellProps> = ({
     const next = !musicEnabled;
     setMusicEnabled(next);
     pixelAudio.playClick();
-    const started = await pixelAudio.setMusicEnabled(next, musicMood);
+    const started = await pixelAudio.setMusicEnabled(next, musicContext);
     if (next && !started) setMusicEnabled(false);
   };
 
@@ -744,6 +740,7 @@ export const AppShell: React.FC<AppShellProps> = ({
         viewMode={shellViewMode}
         contentPage={contentPage}
         onContentPageChange={handleContentPageChange}
+        theme={theme}
         themePreference={themePreference}
         onThemeToggle={() => handleThemeToggle()}
         soundEnabled={soundEnabled}
