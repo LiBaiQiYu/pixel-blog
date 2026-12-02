@@ -19,3 +19,6 @@ dist
 # 本项目 CI 与 Cloudflare 统一使用 package-lock.json (npm ci)
 pnpm-lock.yaml
 pnpm-workspace.yaml
+
+# 本地 npm 缓存目录（离线安装用）
+.npm-cache/
