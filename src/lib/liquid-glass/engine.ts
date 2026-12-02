@@ -137,8 +137,12 @@ export interface NavbarRenderFrame {
   isTerminal: boolean;
   timeSec: number;
   weatherCanvas: HTMLCanvasElement | null;
+  /** Skip weather texImage2D upload when false (reuses last uploaded weatherTex) */
+  weatherDirty?: boolean;
   scrollProxyCanvas: HTMLCanvasElement | null;
   hasScrollProxy: boolean;
+  /** Skip scroll proxy texImage2D upload when false (reuses last uploaded scrollProxyTex) */
+  scrollProxyDirty?: boolean;
   /** Outer navbar capsule (Layer-1) */
   outerBlurCss: number;
   outerGlass: GlassDrawParams;
@@ -1004,30 +1008,32 @@ export class NavbarLiquidGlassEngine {
 
     if (!this.sceneFbo || !this.layer1Fbo || !this.tabsAccentFbo) return;
 
-    // 1) Upload live PixelWeatherBackground canvas (tiny ~300x180 pixel grid -> <0.02ms)
+    // 1) Upload live PixelWeatherBackground canvas only when dirty (avoids synchronous iOS Metal flushes)
     let hasWeather = 0;
     if (
       frame.weatherCanvas &&
       frame.weatherCanvas.width > 0 &&
       frame.weatherCanvas.height > 0
     ) {
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-      gl.bindTexture(gl.TEXTURE_2D, this.weatherTex);
-      gl.texImage2D(
-        gl.TEXTURE_2D,
-        0,
-        gl.RGBA,
-        gl.RGBA,
-        gl.UNSIGNED_BYTE,
-        frame.weatherCanvas
-      );
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      if (frame.weatherDirty !== false) {
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+        gl.bindTexture(gl.TEXTURE_2D, this.weatherTex);
+        gl.texImage2D(
+          gl.TEXTURE_2D,
+          0,
+          gl.RGBA,
+          gl.RGBA,
+          gl.UNSIGNED_BYTE,
+          frame.weatherCanvas
+        );
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      }
       hasWeather = 1;
     }
 
-    // 2) Upload scroll proxy canvas when scrolled <main> overlaps the navbar band
+    // 2) Upload scroll proxy canvas only when scroll/DOM capture actually updated it
     let hasProxy = 0;
     if (
       frame.hasScrollProxy &&
@@ -1035,19 +1041,21 @@ export class NavbarLiquidGlassEngine {
       frame.scrollProxyCanvas.width > 0 &&
       frame.scrollProxyCanvas.height > 0
     ) {
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-      gl.bindTexture(gl.TEXTURE_2D, this.scrollProxyTex);
-      gl.texImage2D(
-        gl.TEXTURE_2D,
-        0,
-        gl.RGBA,
-        gl.RGBA,
-        gl.UNSIGNED_BYTE,
-        frame.scrollProxyCanvas
-      );
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      if (frame.scrollProxyDirty !== false) {
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+        gl.bindTexture(gl.TEXTURE_2D, this.scrollProxyTex);
+        gl.texImage2D(
+          gl.TEXTURE_2D,
+          0,
+          gl.RGBA,
+          gl.RGBA,
+          gl.UNSIGNED_BYTE,
+          frame.scrollProxyCanvas
+        );
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      }
       hasProxy = 1;
     }
 

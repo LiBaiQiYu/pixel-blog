@@ -273,6 +273,9 @@ export const EffectsQualityProvider: React.FC<{
   const [watchdogDismissed, setWatchdogDismissed] = useState(false);
 
   useEffect(() => {
+    const detected = detectAutoEffectsTier();
+    setAutoTier(detected);
+
     try {
       const saved = window.localStorage.getItem(STORAGE_PREF_KEY);
       if (
@@ -290,6 +293,10 @@ export const EffectsQualityProvider: React.FC<{
       const savedCustom = window.localStorage.getItem(STORAGE_CUSTOM_KEY);
       if (savedCustom) {
         setCustomConfig(sanitizeCustomConfig(JSON.parse(savedCustom)));
+      } else if (detected === 'low') {
+        // On mobile/low-end devices with no saved custom config yet, start custom mode from
+        // the clean low baseline so tapping "自定义" never boots all WebGL contexts at once.
+        setCustomConfig(PRESET_CONFIGS.low);
       }
     } catch {
       // ignore storage restrictions
@@ -298,7 +305,6 @@ export const EffectsQualityProvider: React.FC<{
     const updateAuto = () => {
       setAutoTier(detectAutoEffectsTier());
     };
-    updateAuto();
 
     const reducedMotionMq = window.matchMedia(
       '(prefers-reduced-motion: reduce)'
@@ -388,16 +394,18 @@ export const EffectsQualityProvider: React.FC<{
   );
 
   const resetCustomConfig = useCallback(() => {
-    setCustomConfig(DEFAULT_CUSTOM_CONFIG);
+    const baseline =
+      autoTier === 'low' ? PRESET_CONFIGS.low : DEFAULT_CUSTOM_CONFIG;
+    setCustomConfig(baseline);
     try {
       window.localStorage.setItem(
         STORAGE_CUSTOM_KEY,
-        JSON.stringify(DEFAULT_CUSTOM_CONFIG)
+        JSON.stringify(baseline)
       );
     } catch {
       // ignore storage restrictions
     }
-  }, []);
+  }, [autoTier]);
 
   const dismissLowFpsSuggestion = useCallback(() => {
     setLowFpsSuggested(false);

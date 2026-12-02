@@ -322,8 +322,14 @@ export const Navbar: React.FC<NavbarProps> = ({
     let disposed = false;
     let rafId = 0;
     let lastTime = performance.now();
+    let lastRenderAt = 0;
+    let lastWeatherUploadAt = 0;
+    let lastScrollCaptureAt = 0;
     let weatherCanvasEl: HTMLCanvasElement | null = null;
     let firstFrameRendered = false;
+
+    const isMobileDevice =
+      window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768;
 
     const renderFrame = (now: number) => {
       if (disposed || !engine || !shellRef.current) return;
@@ -336,7 +342,10 @@ export const Navbar: React.FC<NavbarProps> = ({
       const shellRect = shellRef.current.getBoundingClientRect();
       if (shellRect.width < 16 || shellRect.height < 16) return;
 
-      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      // Cap mobile DPR at 1.5 (vs 2.5 on iPhone 3x Retina) -> 2.78x less GPU fill-rate & heat
+      const dpr = isMobileDevice
+        ? Math.min(window.devicePixelRatio || 1, 1.5)
+        : Math.min(window.devicePixelRatio || 1, 2.25);
       const bandLeft = shellRect.left - CANVAS_PAD_CSS;
       const bandTop = shellRect.top - CANVAS_PAD_CSS;
       const bandWidth = shellRect.width + CANVAS_PAD_CSS * 2;
@@ -353,11 +362,28 @@ export const Navbar: React.FC<NavbarProps> = ({
         weatherCanvasEl = null;
       }
 
-      // Refresh scrolled <main> DOM strip proxy only when scroll/route/theme changed
-      if (scrollDirtyRef.current) {
+      // Refresh scrolled <main> DOM strip proxy only when dirty (throttled on mobile scroll)
+      let scrollProxyUploaded = false;
+      const scrollMinInterval = isMobileDevice ? 60 : 0;
+      if (
+        scrollDirtyRef.current &&
+        (scrollMinInterval === 0 ||
+          now - lastScrollCaptureAt >= scrollMinInterval ||
+          !firstFrameRendered)
+      ) {
         scrollDirtyRef.current = false;
+        lastScrollCaptureAt = now;
         const bandRect = new DOMRect(bandLeft, bandTop, bandWidth, bandHeight);
         proxy.capture(bandRect, st.isDark);
+        scrollProxyUploaded = true;
+      }
+
+      // Throttle synchronous 2D->WebGL2 weather canvas upload on mobile (~10fps)
+      const weatherMinInterval = isMobileDevice ? 100 : 33;
+      const shouldUploadWeather =
+        !firstFrameRendered || now - lastWeatherUploadAt >= weatherMinInterval;
+      if (shouldUploadWeather && weatherCanvasEl) {
+        lastWeatherUploadAt = now;
       }
 
       // Smooth specular angle toward cursor parallax target
@@ -664,8 +690,10 @@ export const Navbar: React.FC<NavbarProps> = ({
         isTerminal: st.viewMode === 'terminal',
         timeSec: now * 0.001,
         weatherCanvas: weatherCanvasEl,
+        weatherDirty: shouldUploadWeather,
         scrollProxyCanvas: proxy.canvas,
         hasScrollProxy: proxy.hasContent,
+        scrollProxyDirty: scrollProxyUploaded,
         outerBlurCss: isDark ? 4.5 : 4.2,
         outerGlass,
         tabs: tabsPayload,
@@ -673,16 +701,14 @@ export const Navbar: React.FC<NavbarProps> = ({
         buttonBackdropBlurCss: 0,
       });
 
+      lastRenderAt = now;
       if (!firstFrameRendered) {
         firstFrameRendered = true;
         setGlReady(true);
       }
     };
 
-    const needsNextFrame = (now: number): boolean => {
-      if (disposed || document.hidden || stateRef.current.concealed) return false;
-      if (prefersReducedMotion) return false;
-      if (stateRef.current.weatherBgEnabled) return true;
+    const hasActiveInteraction = (now: number): boolean => {
       if (now < layoutBurstUntilRef.current) return true;
       if (scrollDirtyRef.current) return true;
       if (!tabSpringRef.current.isSettled()) return true;
@@ -698,10 +724,32 @@ export const Navbar: React.FC<NavbarProps> = ({
       return false;
     };
 
+    const needsNextFrame = (now: number): boolean => {
+      if (disposed || document.hidden || stateRef.current.concealed) return false;
+      if (prefersReducedMotion) return false;
+      if (hasActiveInteraction(now)) return true;
+      if (stateRef.current.weatherBgEnabled) return true;
+      return false;
+    };
+
     const tick = (now: number) => {
       rafId = 0;
       if (disposed) return;
-      renderFrame(now);
+
+      const active = hasActiveInteraction(now);
+      // When completely idle (only slowly drifting weather behind the bar), throttle WebGL2
+      // redraws to ~12fps on mobile and ~20fps on desktop to prevent iOS thermal throttling.
+      const minInterval = active
+        ? isMobileDevice
+          ? 24 // ~40fps cap during mobile scroll/touch for smooth main thread
+          : 0
+        : isMobileDevice
+          ? 85 // ~12fps idle on mobile
+          : 50; // ~20fps idle on desktop
+
+      if (!firstFrameRendered || minInterval === 0 || now - lastRenderAt >= minInterval) {
+        renderFrame(now);
+      }
       if (needsNextFrame(now)) {
         rafId = requestAnimationFrame(tick);
       }
