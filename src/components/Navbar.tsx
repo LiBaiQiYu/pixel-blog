@@ -324,6 +324,8 @@ export const Navbar: React.FC<NavbarProps> = ({
     let lastTime = performance.now();
     let lastRenderAt = 0;
     let lastWeatherUploadAt = 0;
+    let scrollActiveUntil = 0;
+    let lastCapturedScrollY = -1;
     let weatherCanvasEl: HTMLCanvasElement | null = null;
     let firstFrameRendered = false;
 
@@ -426,10 +428,16 @@ export const Navbar: React.FC<NavbarProps> = ({
         weatherCanvasEl = null;
       }
 
-      // Refresh scrolled <main> DOM strip proxy immediately whenever dirty (0ms lag on scroll)
+      // Refresh scrolled <main> DOM strip proxy whenever scrollY moved or scrollDirty was raised.
+      // Checking live window.scrollY catches momentum scroll frames even when iOS coalesces scroll events.
+      const currentScrollY = window.scrollY;
+      const scrollMoved =
+        lastCapturedScrollY < 0 ||
+        Math.abs(currentScrollY - lastCapturedScrollY) > 0.25;
       let scrollProxyUploaded = false;
-      if (scrollDirtyRef.current) {
+      if (scrollDirtyRef.current || scrollMoved) {
         scrollDirtyRef.current = false;
+        lastCapturedScrollY = currentScrollY;
         const bandRect = new DOMRect(bandLeft, bandTop, bandWidth, bandHeight);
         proxy.capture(bandRect, st.isDark);
         scrollProxyUploaded = true;
@@ -748,6 +756,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
     const hasActiveInteraction = (now: number): boolean => {
       if (now < layoutBurstUntilRef.current) return true;
+      if (now < scrollActiveUntil) return true;
       if (scrollDirtyRef.current) return true;
       if (!tabSpringRef.current.isSettled()) return true;
       for (let i = 0; i < buttonSpringsRef.current.length; i++) {
@@ -814,7 +823,13 @@ export const Navbar: React.FC<NavbarProps> = ({
     if (mobileNavRef.current) ro.observe(mobileNavRef.current);
 
     const onScroll = () => {
+      scrollActiveUntil = performance.now() + 280;
       scrollDirtyRef.current = true;
+      wakeLoop();
+    };
+
+    const onTouchMove = () => {
+      scrollActiveUntil = performance.now() + 280;
       wakeLoop();
     };
 
@@ -860,6 +875,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     };
 
     window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: true });
     window.addEventListener('resize', onResize, { passive: true });
     window.addEventListener('pointermove', onPointerMoveWindow, { passive: true });
     document.addEventListener('visibilitychange', onVisibilityChange);
@@ -888,6 +904,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       ro.disconnect();
       unsubClarity();
       window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('touchmove', onTouchMove);
       window.removeEventListener('resize', onResize);
       window.removeEventListener('pointermove', onPointerMoveWindow);
       document.removeEventListener('visibilitychange', onVisibilityChange);
