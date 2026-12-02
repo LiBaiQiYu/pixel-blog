@@ -427,9 +427,9 @@ export const Navbar: React.FC<NavbarProps> = ({
         weatherCanvasEl = null;
       }
 
-      // Refresh scrolled <main> DOM strip proxy only when dirty (throttled on mobile scroll)
+      // Refresh scrolled <main> DOM strip proxy only when dirty (~60fps smooth scroll refraction on mobile)
       let scrollProxyUploaded = false;
-      const scrollMinInterval = isMobileDevice ? 60 : 0;
+      const scrollMinInterval = isMobileDevice ? 16 : 0;
       if (
         scrollDirtyRef.current &&
         (scrollMinInterval === 0 ||
@@ -785,13 +785,8 @@ export const Navbar: React.FC<NavbarProps> = ({
       const active = hasActiveInteraction(now);
       // When completely idle (only slowly drifting weather behind the bar), throttle WebGL2
       // redraws to ~12fps on mobile and ~20fps on desktop to prevent iOS thermal throttling.
-      const minInterval = active
-        ? isMobileDevice
-          ? 24 // ~40fps cap during mobile scroll/touch for smooth main thread
-          : 0
-        : isMobileDevice
-          ? 85 // ~12fps idle on mobile
-          : 50; // ~20fps idle on desktop
+      // During active scroll/touch/drag, run at full refresh rate for silky refraction.
+      const minInterval = active ? 0 : isMobileDevice ? 85 : 50;
 
       if (!firstFrameRendered || minInterval === 0 || now - lastRenderAt >= minInterval) {
         renderFrame(now);
