@@ -331,6 +331,54 @@ export const Navbar: React.FC<NavbarProps> = ({
     const isMobileDevice =
       window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768;
 
+    // Cache static computed styles (font size, border radii) so renderFrame never calls
+    // getComputedStyle() 10+ times per frame (prevents forced reflows on iOS Safari).
+    const styleCache = {
+      dirty: true,
+      rootFontSizePx: 16,
+      outerRadius: 24,
+      trackRadius: 22,
+      tabFontFamily: 'ui-monospace, monospace',
+      tabFontSizePx: 11,
+      buttonRadii: new Array<number>(ACTION_COUNT).fill(18),
+    };
+
+    const refreshStyleCache = (
+      shellEl: HTMLElement,
+      shellH: number,
+      navEl: HTMLElement | null
+    ) => {
+      styleCache.dirty = false;
+      styleCache.rootFontSizePx =
+        parseFloat(window.getComputedStyle(document.documentElement).fontSize) ||
+        16;
+      styleCache.outerRadius = Math.min(
+        getBorderRadiusPx(shellEl, shellH * 0.5),
+        shellH * 0.5
+      );
+      if (navEl) {
+        const navH = navEl.clientHeight || 44;
+        styleCache.trackRadius = Math.min(
+          getBorderRadiusPx(navEl, navH * 0.5),
+          navH * 0.5
+        );
+        const firstTabBtn = navEl.querySelector('button');
+        const tabFontStyle = window.getComputedStyle(firstTabBtn ?? navEl);
+        styleCache.tabFontFamily =
+          tabFontStyle.fontFamily || 'ui-monospace, monospace';
+        styleCache.tabFontSizePx = parseFloat(tabFontStyle.fontSize) || 11;
+      }
+      for (let i = 0; i < ACTION_COUNT; i++) {
+        const btn = actionBtnRefs.current[i];
+        if (!btn) continue;
+        const bh = btn.clientHeight || 36;
+        styleCache.buttonRadii[i] = Math.min(
+          getBorderRadiusPx(btn, bh * 0.5),
+          bh * 0.5
+        );
+      }
+    };
+
     const renderFrame = (now: number) => {
       if (disposed || !engine || !shellRef.current) return;
       const st = stateRef.current;
@@ -339,8 +387,25 @@ export const Navbar: React.FC<NavbarProps> = ({
       const dt = Math.min(0.032, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
 
+      // ---- Pure DOM READ phase (all getBoundingClientRect before any style writes) ----
       const shellRect = shellRef.current.getBoundingClientRect();
       if (shellRect.width < 16 || shellRect.height < 16) return;
+
+      const visibleNav =
+        st.viewMode !== 'terminal'
+          ? getVisibleNav(desktopNavRef.current, mobileNavRef.current)
+          : null;
+      const navRect = visibleNav ? visibleNav.getBoundingClientRect() : null;
+
+      const btnRects: (DOMRect | null)[] = new Array(ACTION_COUNT);
+      for (let i = 0; i < ACTION_COUNT; i++) {
+        const btn = actionBtnRefs.current[i];
+        btnRects[i] = btn ? btn.getBoundingClientRect() : null;
+      }
+
+      if (styleCache.dirty) {
+        refreshStyleCache(shellRef.current, shellRect.height, visibleNav);
+      }
 
       // Cap mobile DPR at 1.5 (vs 2.5 on iPhone 3x Retina) -> 2.78x less GPU fill-rate & heat
       const dpr = isMobileDevice
@@ -391,14 +456,12 @@ export const Navbar: React.FC<NavbarProps> = ({
       la.current += (la.target - la.current) * Math.min(1, dt * 10);
 
       const isDark = st.isDark;
-      const rootFontSizePx =
-        parseFloat(window.getComputedStyle(document.documentElement).fontSize) ||
-        16;
+      const rootFontSizePx = styleCache.rootFontSizePx;
 
       // ---- Layer 1: Outer Navbar Capsule (Balanced Liquid Glass per SKILL.md LiquidBottomTabs) ----
       const isCompactBar = shellRect.width < 720 || shellRect.height > 72;
       const outerRadius = Math.min(
-        getBorderRadiusPx(shellRef.current, shellRect.height * 0.5),
+        styleCache.outerRadius,
         shellRect.height * 0.5
       );
       // Keep bevel thickness proportional and bounded so tall 2-row mobile bars never
@@ -463,32 +526,20 @@ export const Navbar: React.FC<NavbarProps> = ({
           }
         | undefined;
 
-      const visibleNav =
-        st.viewMode !== 'terminal'
-          ? getVisibleNav(desktopNavRef.current, mobileNavRef.current)
-          : null;
-
-      if (visibleNav) {
-        const navRect = visibleNav.getBoundingClientRect();
+      if (visibleNav && navRect) {
         const trackRectCss = {
           left: navRect.left - bandLeft,
           top: navRect.top - bandTop,
           width: navRect.width,
           height: navRect.height,
         };
-        const navStyle = window.getComputedStyle(visibleNav);
-        const firstTabBtn = visibleNav.querySelector('button');
-        const tabFontStyle = firstTabBtn
-          ? window.getComputedStyle(firstTabBtn)
-          : navStyle;
-        const fontSizePx = parseFloat(tabFontStyle.fontSize) || 11;
 
         engine.syncTabLabels(
           {
             labels: CONTENT_PAGES.map((p) => p.label),
             trackRectCss,
-            fontFamily: tabFontStyle.fontFamily || 'ui-monospace, monospace',
-            fontSizePx,
+            fontFamily: styleCache.tabFontFamily,
+            fontSizePx: styleCache.tabFontSizePx,
             isDark,
             hoveredIndex: st.hoveredTabIndex,
             activeIndex: st.activePageIndex,
@@ -516,7 +567,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           trackRectCss.left + inset + slotW * (tabPhys.index + 0.5);
         const capCenterY = trackRectCss.top + trackRectCss.height * 0.5;
         const trackRadius = Math.min(
-          getBorderRadiusPx(visibleNav, trackRectCss.height * 0.5),
+          styleCache.trackRadius,
           trackRectCss.height * 0.5
         );
         const capRadius = Math.max(4, Math.min(trackRadius - 2.5, capH * 0.5));
@@ -584,13 +635,11 @@ export const Navbar: React.FC<NavbarProps> = ({
         };
       }
 
-      // ---- Layer 2B: Nested Right-Side LiquidButtons ----
+      // ---- Layer 2B: Nested Right-Side LiquidButtons (pure write + GPU params; rects pre-read above) ----
       const buttons: GlassDrawParams[] = [];
       for (let i = 0; i < ACTION_COUNT; i++) {
-        const btn = actionBtnRefs.current[i];
-        if (!btn) continue;
-        const r = btn.getBoundingClientRect();
-        if (r.width < 8 || r.height < 8) continue;
+        const r = btnRects[i];
+        if (!r || r.width < 8 || r.height < 8) continue;
 
         const spring = buttonSpringsRef.current[i];
         const phys = prefersReducedMotion
@@ -607,10 +656,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               : '';
         }
 
-        const radius = Math.min(
-          getBorderRadiusPx(btn, r.height * 0.5),
-          r.height * 0.5
-        );
+        const radius = Math.min(styleCache.buttonRadii[i], r.height * 0.5);
         const h = phys.hoverProgress;
         const p = phys.pressProgress;
 
@@ -764,6 +810,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
     // Observe shell resize, scroll, pointer parallax, fonts & visibility
     const ro = new ResizeObserver(() => {
+      styleCache.dirty = true;
       scrollDirtyRef.current = true;
       engine?.invalidateTabLabels();
       wakeLoop();
@@ -778,6 +825,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     };
 
     const onResize = () => {
+      styleCache.dirty = true;
       scrollDirtyRef.current = true;
       engine?.invalidateTabLabels();
       wakeLoop();

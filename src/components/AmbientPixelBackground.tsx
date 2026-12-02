@@ -8,32 +8,37 @@ interface AmbientPixelBackgroundProps {
 export const AmbientPixelBackground: React.FC<AmbientPixelBackgroundProps> = ({
   mode,
 }) => {
+  const isTerminal = mode === 'terminal';
+
   return (
     <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden select-none">
       {/* Base Pixel Grid Matrix */}
       <div className="absolute inset-0 bg-pixel-matrix opacity-90" />
 
-      {/* Liquid Glass Iridescent Orbs (Refracted through cards, rem-scaled for 2K/4K) */}
+      {/* Liquid Glass Iridescent Orbs: pure radial-gradient (visually identical to 120px blur with 0 GPU blur passes on iOS Safari) */}
       <div
-        className={`absolute -top-28 -left-24 w-[30rem] h-[30rem] rounded-full blur-[110px] transition-all duration-700 animate-pulse-glow ${
-          mode === 'terminal'
-            ? 'bg-emerald-500/20 dark:bg-emerald-500/22'
-            : 'bg-sky-400/25 dark:bg-cyan-500/22'
-        }`}
+        className="absolute -top-48 -left-44 w-[44rem] h-[44rem] rounded-full transition-opacity duration-700 animate-pulse-glow"
+        style={{
+          background: isTerminal
+            ? 'radial-gradient(circle, rgba(16, 185, 129, 0.22) 0%, rgba(16, 185, 129, 0.08) 42%, transparent 72%)'
+            : 'radial-gradient(circle, rgba(56, 189, 248, 0.25) 0%, rgba(6, 182, 212, 0.09) 42%, transparent 72%)',
+        }}
       />
       <div
-        className={`absolute top-1/3 -right-28 w-[28rem] h-[28rem] rounded-full blur-[120px] transition-all duration-700 animate-float-slow ${
-          mode === 'terminal'
-            ? 'bg-cyan-500/20 dark:bg-sky-500/20'
-            : 'bg-pink-400/20 dark:bg-fuchsia-500/20'
-        }`}
+        className="absolute top-1/4 -right-48 w-[42rem] h-[42rem] rounded-full transition-opacity duration-700 animate-float-slow"
+        style={{
+          background: isTerminal
+            ? 'radial-gradient(circle, rgba(6, 182, 212, 0.2) 0%, rgba(14, 165, 233, 0.07) 42%, transparent 72%)'
+            : 'radial-gradient(circle, rgba(244, 114, 182, 0.2) 0%, rgba(217, 70, 239, 0.08) 42%, transparent 72%)',
+        }}
       />
       <div
-        className={`absolute -bottom-32 left-1/3 w-[32rem] h-[26rem] rounded-full blur-[130px] transition-all duration-700 ${
-          mode === 'terminal'
-            ? 'bg-indigo-500/15 dark:bg-teal-500/18'
-            : 'bg-amber-300/15 dark:bg-violet-600/20'
-        }`}
+        className="absolute -bottom-52 left-1/4 w-[46rem] h-[38rem] rounded-full transition-opacity duration-700"
+        style={{
+          background: isTerminal
+            ? 'radial-gradient(circle, rgba(99, 102, 241, 0.16) 0%, rgba(20, 184, 166, 0.06) 44%, transparent 72%)'
+            : 'radial-gradient(circle, rgba(139, 92, 246, 0.18) 0%, rgba(251, 191, 36, 0.07) 44%, transparent 72%)',
+        }}
       />
 
       {/* Floating Decorative 8-bit Pixel Clusters */}
@@ -42,7 +47,7 @@ export const AmbientPixelBackground: React.FC<AmbientPixelBackgroundProps> = ({
       <div className="hidden md:block absolute bottom-24 left-[12%] w-2 h-2 bg-emerald-400/40 shadow-[8px_-8px_0_0_rgba(251,191,36,0.35)]" />
 
       {/* Subtle Scanline Overlay when in Terminal Mode */}
-      {mode === 'terminal' && (
+      {isTerminal && (
         <div className="absolute inset-0 crt-scanlines opacity-55" />
       )}
     </div>
