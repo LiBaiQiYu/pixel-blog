@@ -4,10 +4,12 @@ import type { ContentPage, ThemeMode, ViewMode } from '../types/blog';
 import {
   GlassDrawParams,
   NavbarLiquidGlassEngine,
+  subscribeWebGLGlassClarity,
   Vec4,
 } from '../lib/liquid-glass/engine';
 import { ScrollBackdropProxy } from '../lib/liquid-glass/scroll-proxy';
 import { LiquidButtonSpring } from '../lib/liquid-glass/spring';
+import { useEffectsQuality } from '../lib/effects-quality';
 
 const CANVAS_PAD_CSS = 36;
 
@@ -28,6 +30,8 @@ export const LiquidGlassModeButton: React.FC<LiquidGlassModeButtonProps> = ({
   concealed,
   onClick,
 }) => {
+  const { capabilities } = useEffectsQuality();
+  const enableWebGL = capabilities.webglControls;
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const contentRef = useRef<HTMLSpanElement | null>(null);
@@ -60,6 +64,13 @@ export const LiquidGlassModeButton: React.FC<LiquidGlassModeButtonProps> = ({
   }, [viewMode, theme, contentPage, weatherBgEnabled, concealed]);
 
   useEffect(() => {
+    if (!enableWebGL) {
+      setGlReady(false);
+      wakeLoopRef.current = () => {};
+      if (contentRef.current) contentRef.current.style.transform = '';
+      return;
+    }
+
     const canvas = canvasRef.current;
     const button = buttonRef.current;
     if (!canvas || !button) return;
@@ -297,6 +308,10 @@ export const LiquidGlassModeButton: React.FC<LiquidGlassModeButtonProps> = ({
     document.addEventListener('visibilitychange', onVisibilityChange);
     canvas.addEventListener('webglcontextlost', onContextLost);
     canvas.addEventListener('webglcontextrestored', onContextRestored);
+    const unsubClarity = subscribeWebGLGlassClarity(() => {
+      scrollDirtyRef.current = true;
+      wakeLoop();
+    });
 
     wakeLoop();
 
@@ -304,6 +319,7 @@ export const LiquidGlassModeButton: React.FC<LiquidGlassModeButtonProps> = ({
       disposed = true;
       if (rafId) cancelAnimationFrame(rafId);
       ro.disconnect();
+      unsubClarity();
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
       window.removeEventListener('pointermove', onPointerMoveWindow);
@@ -312,7 +328,7 @@ export const LiquidGlassModeButton: React.FC<LiquidGlassModeButtonProps> = ({
       canvas.removeEventListener('webglcontextrestored', onContextRestored);
       engine?.dispose();
     };
-  }, []);
+  }, [enableWebGL]);
 
   return (
     <button
@@ -321,15 +337,18 @@ export const LiquidGlassModeButton: React.FC<LiquidGlassModeButtonProps> = ({
       data-custom-sound
       onClick={onClick}
       onPointerEnter={() => {
+        if (!enableWebGL) return;
         springRef.current.setHovered(true);
         wakeLoopRef.current();
       }}
       onPointerLeave={() => {
+        if (!enableWebGL) return;
         springRef.current.setHovered(false);
         springRef.current.setPressed(false);
         wakeLoopRef.current();
       }}
       onPointerDown={(e) => {
+        if (!enableWebGL) return;
         const r = e.currentTarget.getBoundingClientRect();
         const nx = (e.clientX - r.left) / Math.max(1, r.width);
         const ny = (e.clientY - r.top) / Math.max(1, r.height);
@@ -337,10 +356,12 @@ export const LiquidGlassModeButton: React.FC<LiquidGlassModeButtonProps> = ({
         wakeLoopRef.current();
       }}
       onPointerUp={() => {
+        if (!enableWebGL) return;
         springRef.current.setPressed(false);
         wakeLoopRef.current();
       }}
       onPointerCancel={() => {
+        if (!enableWebGL) return;
         springRef.current.setPressed(false);
         wakeLoopRef.current();
       }}
@@ -353,26 +374,28 @@ export const LiquidGlassModeButton: React.FC<LiquidGlassModeButtonProps> = ({
       className={`fixed z-40 rounded-full flex items-center text-xs font-mono font-semibold p-2.5 sm:px-3.5 sm:py-2 transition-[opacity,transform] duration-300 ${
         glReady
           ? 'navbar-gl-btn text-slate-800 dark:text-slate-100'
-          : 'liquid-pill shadow-lg text-slate-600 dark:text-slate-300'
+          : 'lg-css-control shadow-lg text-slate-700 dark:text-slate-200'
       } ${
         concealed
           ? 'opacity-0 translate-y-6 pointer-events-none'
           : glReady
             ? 'opacity-100 translate-y-0'
-            : 'opacity-80 hover:opacity-100 translate-y-0'
+            : 'opacity-95 hover:opacity-100 translate-y-0'
       } ${
         viewMode === 'terminal'
           ? 'bottom-[5rem] right-3 sm:bottom-[5rem] sm:right-5 min-[1440px]:bottom-5'
           : 'bottom-3 right-3 sm:bottom-5 sm:right-5'
       }`}
     >
-      <canvas
-        ref={canvasRef}
-        aria-hidden="true"
-        className={`pointer-events-none absolute -inset-[36px] z-0 h-[calc(100%+72px)] w-[calc(100%+72px)] transition-opacity duration-200 ${
-          glReady ? 'opacity-100' : 'opacity-0'
-        }`}
-      />
+      {enableWebGL && (
+        <canvas
+          ref={canvasRef}
+          aria-hidden="true"
+          className={`pointer-events-none absolute -inset-[36px] z-0 h-[calc(100%+72px)] w-[calc(100%+72px)] transition-opacity duration-200 ${
+            glReady ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+      )}
       <span
         ref={contentRef}
         className="relative z-10 flex items-center gap-2 will-change-transform [text-shadow:0_1px_6px_rgba(255,255,255,0.65)] dark:[text-shadow:0_1px_8px_rgba(2,6,23,0.8)]"

@@ -2,7 +2,6 @@ import React from 'react';
 import { ExternalLink, X } from 'lucide-react';
 import { PixelBloom } from './PixelBloom';
 import { LiquidGlassButton } from './LiquidGlassControls';
-import { TactileLiquidGlassCard } from './TactileLiquidGlassCard';
 import { MiniStat, SectionHeader, StatTile } from './PanelParts';
 import { SteamGameArt } from './SteamGameArt';
 import {
@@ -147,17 +146,14 @@ export const SteamLibraryModal: React.FC<SteamLibraryModalProps> = ({
       lockScroll
       zIndex={95}
       backdropClassName="bg-slate-950/45 backdrop-blur-[3px]"
-      panelClassName="tg-surface border border-sky-300/40 dark:border-cyan-300/20"
+      panelClassName="border border-sky-300/40 dark:border-cyan-300/20"
+      tactileGlass={{
+        accentRgb: [56, 189, 248],
+        svgRefraction: true,
+        shockwave: true,
+      }}
       onSourceVisibilityChange={onSourceVisibilityChange}
     >
-      <TactileLiquidGlassCard
-        accentRgb={[56, 189, 248]}
-        radius={18}
-        opticalReveal={false}
-        shockwave
-        className="flex h-full w-full flex-col !bg-none !bg-transparent !shadow-none !backdrop-blur-none"
-        contentClassName="flex min-h-0 flex-1 flex-col"
-      >
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-sky-400/20 px-4 py-2.5 dark:border-white/10">
           <div className="flex min-w-0 items-center gap-2 font-mono text-[9px] tracking-[0.18em] text-sky-600 dark:text-cyan-300">
             <span className="h-1.5 w-1.5 bg-sky-500 dark:bg-cyan-400" />
@@ -423,7 +419,6 @@ export const SteamLibraryModal: React.FC<SteamLibraryModalProps> = ({
           {formatDate(Math.floor(summary.updatedAt / 1000)) ?? '—'}
         </div>
       </div>
-      </TactileLiquidGlassCard>
     </PixelBloom>
   );
 };

@@ -1,5 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { TactileLiquidGlassCard } from './TactileLiquidGlassCard';
+import { useEffectsQuality } from '../lib/effects-quality';
 
 interface Box {
   left: number;
@@ -11,14 +13,20 @@ interface Box {
 
 const OPEN_DURATION = 300;
 const CLOSE_DURATION = 250;
+const TACTILE_CLOSE_DURATION = 330;
 const CONTENT_DELAY = 120;
 const SOURCE_REVEAL_DELAY = 200;
 const UNMOUNT_DELAY = 280;
+const TACTILE_UNMOUNT_DELAY = 360;
 
 const TRANSITION_OPEN =
   'left 300ms ease-out, top 300ms ease-out, width 300ms ease-out, height 300ms ease-out, border-radius 300ms ease-out, opacity 300ms ease-out';
 const TRANSITION_CLOSE =
   'left 250ms ease-in, top 250ms ease-in, width 250ms ease-in, height 250ms ease-in, border-radius 250ms ease-in, opacity 250ms ease-in';
+const TRANSITION_OPEN_TACTILE =
+  'left 320ms cubic-bezier(0.22, 1, 0.36, 1), top 320ms cubic-bezier(0.22, 1, 0.36, 1), width 320ms cubic-bezier(0.22, 1, 0.36, 1), height 320ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 320ms ease-out, opacity 180ms ease-out';
+const TRANSITION_CLOSE_TACTILE =
+  'left 330ms ease-in, top 330ms ease-in, width 330ms ease-in, height 330ms ease-in, border-radius 330ms ease-in, opacity 260ms ease-in';
 
 function toBox(rect: DOMRect): Box {
   return {
@@ -53,6 +61,18 @@ function getTargetBox(
   return { left, top, width, height, radius: targetRadius };
 }
 
+function resolveBloomOrigin(origin: DOMRect, target: Box): 'top' | 'bottom' {
+  const originCenterY = origin.top + origin.height / 2;
+  const targetCenterY = target.top + target.height / 2;
+  return targetCenterY < originCenterY ? 'bottom' : 'top';
+}
+
+export interface PixelBloomTactileGlassOptions {
+  accentRgb?: [number, number, number];
+  svgRefraction?: boolean;
+  shockwave?: boolean;
+}
+
 export interface PixelBloomProps {
   open: boolean;
   originRect: DOMRect | null;
@@ -68,6 +88,8 @@ export interface PixelBloomProps {
   backdropClassName?: string;
   sourceRevealDelay?: number;
   onSourceVisibilityChange?: (hidden: boolean) => void;
+  /** Combine PixelBloom displacement morph with directional TactileLiquidGlass optical reveal */
+  tactileGlass?: PixelBloomTactileGlassOptions;
 }
 
 export const PixelBloom: React.FC<PixelBloomProps> = ({
@@ -85,9 +107,15 @@ export const PixelBloom: React.FC<PixelBloomProps> = ({
   backdropClassName = 'bg-slate-950/45',
   sourceRevealDelay = SOURCE_REVEAL_DELAY,
   onSourceVisibilityChange,
+  tactileGlass,
 }) => {
+  const { capabilities } = useEffectsQuality();
+  const useTactileShell = Boolean(tactileGlass);
+  const useOpticalBloom = Boolean(tactileGlass && capabilities.cardWebGL);
+
   const [mounted, setMounted] = useState(false);
   const [box, setBox] = useState<Box | null>(null);
+  const [bloomOrigin, setBloomOrigin] = useState<'top' | 'bottom'>('top');
   const [expanded, setExpanded] = useState(false);
   const [backdropVisible, setBackdropVisible] = useState(false);
   const [panelVisible, setPanelVisible] = useState(false);
@@ -129,6 +157,13 @@ export const PixelBloom: React.FC<PixelBloomProps> = ({
       if (openStateRef.current) return;
       openStateRef.current = true;
       clearTimers();
+      const target = getTargetBox(
+        originRect,
+        targetWidth,
+        targetHeight,
+        targetRadius
+      );
+      setBloomOrigin(resolveBloomOrigin(originRect, target));
       setMounted(true);
       setBox(toBox(originRect));
       setExpanded(false);
@@ -142,30 +177,49 @@ export const PixelBloom: React.FC<PixelBloomProps> = ({
       openStateRef.current = false;
       setExpanded(false);
       setBackdropVisible(false);
-      setPanelVisible(false);
+      if (!useOpticalBloom) {
+        setPanelVisible(false);
+      }
       if (originRect) setBox(toBox(originRect));
       sourceTimerRef.current = window.setTimeout(() => {
         onSourceVisibilityChange?.(false);
         sourceTimerRef.current = null;
       }, sourceRevealDelay);
-      unmountTimerRef.current = window.setTimeout(() => {
-        setMounted(false);
-        setBox(null);
-        unmountTimerRef.current = null;
-      }, UNMOUNT_DELAY);
+      unmountTimerRef.current = window.setTimeout(
+        () => {
+          setMounted(false);
+          setBox(null);
+          unmountTimerRef.current = null;
+        },
+        useOpticalBloom ? TACTILE_UNMOUNT_DELAY : UNMOUNT_DELAY
+      );
     }
-  }, [onSourceVisibilityChange, open, originRect, sourceRevealDelay]);
+  }, [
+    onSourceVisibilityChange,
+    open,
+    originRect,
+    sourceRevealDelay,
+    targetHeight,
+    targetRadius,
+    targetWidth,
+    useOpticalBloom,
+  ]);
 
   useLayoutEffect(() => {
     if (!open || !mounted || !originRect) return;
 
     firstFrameRef.current = window.requestAnimationFrame(() => {
       secondFrameRef.current = window.requestAnimationFrame(() => {
+        const target = getTargetBox(
+          originRect,
+          targetWidth,
+          targetHeight,
+          targetRadius
+        );
+        setBloomOrigin(resolveBloomOrigin(originRect, target));
         setBackdropVisible(true);
         setPanelVisible(true);
-        setBox(
-          getTargetBox(originRect, targetWidth, targetHeight, targetRadius)
-        );
+        setBox(target);
         contentTimerRef.current = window.setTimeout(() => {
           setExpanded(true);
           contentTimerRef.current = null;
@@ -200,6 +254,14 @@ export const PixelBloom: React.FC<PixelBloomProps> = ({
 
   if (!mounted || !box) return null;
 
+  const panelTransition = useOpticalBloom
+    ? open
+      ? TRANSITION_OPEN_TACTILE
+      : TRANSITION_CLOSE_TACTILE
+    : open
+      ? TRANSITION_OPEN
+      : TRANSITION_CLOSE;
+
   return createPortal(
     <div
       className={`fixed inset-0 z-[90] ${backdropClassName}`}
@@ -207,7 +269,7 @@ export const PixelBloom: React.FC<PixelBloomProps> = ({
         opacity: backdropVisible ? 1 : 0,
         transition: backdropVisible
           ? `opacity ${OPEN_DURATION}ms ease-out`
-          : `opacity ${CLOSE_DURATION}ms ease-in`,
+          : `opacity ${useOpticalBloom ? TACTILE_CLOSE_DURATION : CLOSE_DURATION}ms ease-in`,
       }}
       role="presentation"
       onClick={onClose}
@@ -216,7 +278,9 @@ export const PixelBloom: React.FC<PixelBloomProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label={ariaLabel}
-        className={`fixed flex flex-col overflow-hidden ${panelClassName}`}
+        className={`fixed flex flex-col ${
+          useTactileShell ? 'overflow-visible' : `overflow-hidden ${panelClassName}`
+        }`}
         style={{
           left: box.left,
           top: box.top,
@@ -224,19 +288,47 @@ export const PixelBloom: React.FC<PixelBloomProps> = ({
           height: box.height,
           borderRadius: box.radius,
           zIndex,
-          opacity: panelVisible ? 1 : 0,
-          transition: open ? TRANSITION_OPEN : TRANSITION_CLOSE,
+          opacity: useOpticalBloom ? 1 : panelVisible ? 1 : 0,
+          transition: panelTransition,
           willChange: 'left, top, width, height, opacity',
         }}
         onClick={(event) => event.stopPropagation()}
       >
-        <div
-          className={`flex h-full min-h-0 flex-col transition-opacity duration-150 ${
-            expanded ? 'opacity-100' : 'opacity-0'
-          }`}
-        >
-          {children}
-        </div>
+        {useTactileShell ? (
+          <TactileLiquidGlassCard
+            visible={open}
+            accentRgb={tactileGlass?.accentRgb ?? [56, 189, 248]}
+            radius={box.radius}
+            origin={bloomOrigin}
+            opticalReveal
+            svgRefraction={tactileGlass?.svgRefraction ?? true}
+            revealDelayMs={24}
+            exitDurationMs={TACTILE_CLOSE_DURATION}
+            shockwave={tactileGlass?.shockwave ?? true}
+            className={`flex h-full w-full flex-col ${panelClassName}`}
+            contentClassName="flex min-h-0 flex-1 flex-col"
+          >
+            {useOpticalBloom ? (
+              children
+            ) : (
+              <div
+                className={`flex h-full min-h-0 flex-col transition-opacity duration-150 ${
+                  expanded ? 'opacity-100' : 'opacity-0'
+                }`}
+              >
+                {children}
+              </div>
+            )}
+          </TactileLiquidGlassCard>
+        ) : (
+          <div
+            className={`flex h-full min-h-0 flex-col transition-opacity duration-150 ${
+              expanded ? 'opacity-100' : 'opacity-0'
+            }`}
+          >
+            {children}
+          </div>
+        )}
       </div>
     </div>,
     document.body

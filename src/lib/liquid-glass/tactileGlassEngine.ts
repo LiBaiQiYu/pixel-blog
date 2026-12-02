@@ -15,9 +15,9 @@ export interface TactileGlassRenderParams {
   pointerY: number; // 0..1
   hoverMix: number; // 0..1
   reveal: number; // 0..1
-  /** Wavefront origin X: -0.04 left, 1.04 right, 0.5 top */
+  /** Wavefront origin X: -0.04 left, 1.04 right, 0.5 top/bottom */
   originX: number;
-  /** Wavefront origin Y: 0.5 left/right, -0.04 top */
+  /** Wavefront origin Y: 0.5 left/right, -0.04 top, 1.04 bottom */
   originY?: number;
   waveX: number;
   waveY: number;
@@ -281,15 +281,19 @@ void main() {
   float leftLaunch = 0.0;
   if (uReveal < 0.999) {
     float isTop = step(uOriginY, 0.2);
-    float isRight = step(0.5, uOriginX) * (1.0 - isTop);
+    float isBottom = step(0.8, uOriginY);
+    float isVertical = max(isTop, isBottom);
+    float isRight = step(0.5, uOriginX) * (1.0 - isVertical);
     float env = sin(clamp(uReveal, 0.0, 1.0) * 3.14159265);
 
     // Sync the curved C-arc wavefront directly to the advancing clip-path edge (uReveal)
-    // so when expanding left->right, the luminous pale-blue light curtain rides right along the advancing right edge!
+    // Supports all 4 sweep directions: left->right, right->left, top->bottom, bottom->top!
     float axisPos = isTop > 0.5
       ? uv.y
-      : (isRight > 0.5 ? (1.0 - uv.x) : uv.x);
-    float crossPos = isTop > 0.5 ? (uv.x - 0.5) : (uv.y - 0.5);
+      : (isBottom > 0.5
+        ? (1.0 - uv.y)
+        : (isRight > 0.5 ? (1.0 - uv.x) : uv.x));
+    float crossPos = isVertical > 0.5 ? (uv.x - 0.5) : (uv.y - 0.5);
     float arcFront = uReveal - (crossPos * crossPos) * 0.14;
 
     revealClip = 1.0 - smoothstep(arcFront - 0.04, arcFront + 0.02, axisPos);

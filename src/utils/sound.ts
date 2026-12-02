@@ -20,7 +20,7 @@ class PixelAudioEngine {
   public enabled: boolean = true;
   public musicEnabled: boolean = false;
 
-  private getMusicContext(): AudioContext | null {
+  private ensureAudioContext(): AudioContext | null {
     if (typeof window === 'undefined') return null;
     if (!this.ctx) {
       const AudioCtx =
@@ -33,7 +33,6 @@ class PixelAudioEngine {
       master.connect(ctx.destination);
       this.ctx = ctx;
       this.master = master;
-      this.music = new ChiptuneMusic(ctx, new ChiptuneSynth(ctx), master);
     }
     if (this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
@@ -43,7 +42,7 @@ class PixelAudioEngine {
 
   private getContext(): AudioContext | null {
     if (!this.enabled) return null;
-    return this.getMusicContext();
+    return this.ensureAudioContext();
   }
 
   private sfx(name: SfxName) {
@@ -53,10 +52,13 @@ class PixelAudioEngine {
   }
 
   private startMusic(): boolean {
-    const ctx = this.getMusicContext();
-    if (!ctx || !this.music) {
+    const ctx = this.ensureAudioContext();
+    if (!ctx || !this.master) {
       this.musicEnabled = false;
       return false;
+    }
+    if (!this.music) {
+      this.music = new ChiptuneMusic(ctx, new ChiptuneSynth(ctx), this.master);
     }
     try {
       this.music.start(this.musicContext);
@@ -78,6 +80,15 @@ class PixelAudioEngine {
 
     if (!enabled) {
       this.music?.stop();
+      // If SFX is also muted, suspend AudioContext after fade-out so the audio thread sleeps
+      if (!this.enabled && this.ctx && this.ctx.state === 'running') {
+        const ctxRef = this.ctx;
+        window.setTimeout(() => {
+          if (!this.musicEnabled && !this.enabled && ctxRef.state === 'running') {
+            ctxRef.suspend().catch(() => {});
+          }
+        }, 420);
+      }
       return false;
     }
     return this.startMusic();

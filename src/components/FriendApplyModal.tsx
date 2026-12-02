@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { FriendAvatar } from './FriendAvatar';
+import { TactileLiquidGlassCard } from './TactileLiquidGlassCard';
 import {
   LiquidGlassButton,
   LiquidGlassInput,
@@ -271,7 +272,7 @@ export const FriendApplyModal: React.FC<FriendApplyModalProps> = ({
 
   return createPortal(
     <div
-      className={`fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/75 px-2 py-2 backdrop-blur-md dark:bg-slate-950/85 sm:p-4 ${
+      className={`fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/50 px-2 py-2 backdrop-blur-[3px] sm:p-4 ${
         closing
           ? 'photo-comments-backdrop-exit'
           : 'photo-comments-backdrop-enter'
@@ -284,11 +285,20 @@ export const FriendApplyModal: React.FC<FriendApplyModalProps> = ({
         aria-modal="true"
         aria-labelledby="friend-apply-title"
         onClick={(event) => event.stopPropagation()}
-        className={`photo-comments-panel flex max-h-[calc(100dvh-1rem)] w-full flex-col overflow-hidden border-2 border-violet-500/50 bg-white text-slate-900 shadow-[8px_8px_0_0_rgba(124,58,237,0.22)] dark:border-violet-300/40 dark:bg-slate-950 dark:text-slate-100 dark:shadow-[8px_8px_0_0_rgba(167,139,250,0.16)] sm:max-h-[88vh] sm:max-w-[600px] ${
-          closing ? 'photo-comments-panel-exit' : ''
-        }`}
+        className="w-full sm:max-w-[600px]"
       >
-        <header className="flex shrink-0 items-center justify-between gap-3 border-b-2 border-violet-400/30 bg-violet-50/90 px-4 py-3 dark:border-violet-300/20 dark:bg-slate-900/90">
+        <TactileLiquidGlassCard
+          visible={!closing}
+          accentRgb={[139, 92, 246]}
+          radius={22}
+          origin="top"
+          opticalReveal
+          exitDurationMs={320}
+          shockwave
+          className="flex max-h-[calc(100dvh-1rem)] w-full flex-col border border-violet-300/40 text-slate-900 dark:border-violet-300/20 dark:text-slate-100 sm:max-h-[88vh]"
+          contentClassName="flex min-h-0 flex-1 flex-col"
+        >
+        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-violet-400/20 bg-white/30 px-4 py-3 dark:border-white/10 dark:bg-slate-950/35">
           <div className="flex min-w-0 items-center gap-2">
             <Link2 className="h-4 w-4 text-violet-500 dark:text-violet-300" />
             <div className="min-w-0">
@@ -305,16 +315,17 @@ export const FriendApplyModal: React.FC<FriendApplyModalProps> = ({
               </div>
             </div>
           </div>
-          <button
+          <LiquidGlassButton
             type="button"
             data-custom-sound
+            accent="rose"
             onClick={close}
-            className="pixel-icon-button text-slate-500 hover:text-rose-500 dark:text-slate-400"
+            className="h-8 w-8 shrink-0 rounded-full text-slate-500 hover:text-rose-500 dark:text-slate-300 dark:hover:text-rose-300"
             title="关闭申请"
             aria-label="关闭申请"
           >
             <X className="h-4 w-4" />
-          </button>
+          </LiquidGlassButton>
         </header>
 
         {submitted ? (
@@ -584,7 +595,7 @@ export const FriendApplyModal: React.FC<FriendApplyModalProps> = ({
               </form>
             </div>
 
-            <div className="shrink-0 border-t-2 border-violet-400/30 bg-violet-50 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 dark:border-violet-300/20 dark:bg-slate-900 sm:p-4">
+            <div className="shrink-0 border-t border-violet-400/20 bg-white/30 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 dark:border-white/10 dark:bg-slate-950/35 sm:p-4">
               <LiquidGlassButton
                 type="submit"
                 form="friend-apply-form"
@@ -605,6 +616,7 @@ export const FriendApplyModal: React.FC<FriendApplyModalProps> = ({
             </div>
           </>
         )}
+        </TactileLiquidGlassCard>
       </div>
     </div>,
     document.body

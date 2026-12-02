@@ -25,6 +25,10 @@ import {
 import { AmbientPixelBackground } from './components/AmbientPixelBackground';
 import { PixelSplash } from './components/PixelSplash';
 import { BlogShellProvider } from './components/BlogShellContext';
+import {
+  EffectsQualityProvider,
+  useEffectsQuality,
+} from './lib/effects-quality';
 import { Navbar } from './components/Navbar';
 import { LiquidGlassModeButton } from './components/LiquidGlassModeButton';
 import { LiquidGlassButton } from './components/LiquidGlassControls';
@@ -89,10 +93,15 @@ function parseWeatherPreviewHour(value: string | null) {
     : null;
 }
 
-export const AppShell: React.FC<AppShellProps> = ({
+const AppShellInner: React.FC<AppShellProps> = ({
   initialPosts,
   children,
 }) => {
+  const {
+    lowFpsSuggested,
+    setPreference: setEffectsPreference,
+    dismissLowFpsSuggestion,
+  } = useEffectsQuality();
   const router = useRouter();
   const pathname = usePathname();
   const isArticleRoute = pathname.startsWith('/posts/');
@@ -1027,8 +1036,49 @@ export const AppShell: React.FC<AppShellProps> = ({
           </span>
         </LiquidGlassButton>
       </div>
+      {/* Lightweight FPS Watchdog suggestion when high tier struggles */}
+      {lowFpsSuggested && (
+        <div
+          role="status"
+          className="fixed bottom-16 left-4 right-4 sm:left-auto sm:right-5 sm:max-w-xs z-50 rounded-2xl border border-amber-400/40 bg-white/92 dark:bg-slate-900/94 px-3.5 py-2.5 shadow-xl backdrop-blur-md text-xs font-mono text-slate-700 dark:text-slate-200 space-y-2"
+        >
+          <div className="leading-relaxed">
+            检测到当前页面渲染帧率偏低，建议降低特效档位以获得更流畅的浏览体验。
+          </div>
+          <div className="flex items-center justify-end gap-1.5">
+            <button
+              type="button"
+              onClick={dismissLowFpsSuggestion}
+              className="px-2 py-1 rounded-lg text-[11px] text-slate-500 hover:bg-slate-200/60 dark:text-slate-400 dark:hover:bg-white/10"
+            >
+              忽略
+            </button>
+            <button
+              type="button"
+              onClick={() => setEffectsPreference('custom')}
+              className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-violet-500/15 text-violet-700 dark:text-violet-300 border border-violet-400/35 hover:bg-violet-500/25"
+            >
+              自定义
+            </button>
+            <button
+              type="button"
+              onClick={() => setEffectsPreference('low')}
+              className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-400/35 hover:bg-emerald-500/25"
+            >
+              极速模式
+            </button>
+          </div>
+        </div>
+      )}
       </div>
     </BlogShellProvider>
   );
 };
+
+export const AppShell: React.FC<AppShellProps> = (props) => (
+  <EffectsQualityProvider>
+    <AppShellInner {...props} />
+  </EffectsQualityProvider>
+);
+
 export default AppShell;

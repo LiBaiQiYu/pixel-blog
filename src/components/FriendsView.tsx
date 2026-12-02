@@ -7,25 +7,23 @@ import {
   Plus,
   RefreshCw,
 } from 'lucide-react';
-import { LiquidPixelCard } from './LiquidPixelCard';
+import { TactileLiquidGlassCard } from './TactileLiquidGlassCard';
 import { LiquidGlassButton } from './LiquidGlassControls';
 import { FriendAvatar } from './FriendAvatar';
 import { FriendApplyModal } from './FriendApplyModal';
 import { fetchFriends, type FriendLink } from '../lib/friends';
 import { pixelAudio } from '../utils/sound';
 
-type FriendAccent = 'cyan' | 'magenta' | 'emerald' | 'amber' | 'violet';
-
-const ACCENTS: FriendAccent[] = [
-  'violet',
-  'cyan',
-  'magenta',
-  'emerald',
-  'amber',
+const ACCENT_RGB_LIST: [number, number, number][] = [
+  [139, 92, 246], // violet
+  [56, 189, 248], // cyan
+  [232, 121, 249], // magenta
+  [16, 185, 129], // emerald
+  [245, 158, 11], // amber
 ];
 
-function accentForSeed(seed: number): FriendAccent {
-  return ACCENTS[Math.abs(Math.floor(seed)) % ACCENTS.length];
+function accentRgbForSeed(seed: number): [number, number, number] {
+  return ACCENT_RGB_LIST[Math.abs(Math.floor(seed)) % ACCENT_RGB_LIST.length];
 }
 
 const HERO_CLOUDS = [
@@ -174,54 +172,64 @@ const FriendHeroArt: React.FC = () => (
   </svg>
 );
 
-const FriendCard: React.FC<{ friend: FriendLink }> = ({ friend }) => (
+const FriendCard: React.FC<{ friend: FriendLink; index: number }> = ({
+  friend,
+  index,
+}) => (
   <a
     href={friend.url}
     target="_blank"
     rel="noreferrer"
-    className="group block h-full"
+    className="group block h-full transition-transform duration-300 hover:-translate-y-0.5"
     aria-label={friend.name}
   >
-    <LiquidPixelCard
-      accent={accentForSeed(friend.seed)}
-      interactive
-      className="h-full p-4"
-      contentClassName="flex h-full flex-col"
+    <TactileLiquidGlassCard
+      accentRgb={accentRgbForSeed(friend.seed)}
+      radius={20}
+      origin="left"
+      opticalReveal
+      revealOnView
+      revealDelayMs={index < 4 ? 120 + index * 90 : (index % 4) * 80}
+      shockwave
+      className="flex h-full flex-col"
+      contentClassName="flex flex-1 flex-col"
     >
-      <div className="flex items-start gap-3">
-        <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-slate-300/70 shadow-sm dark:border-white/15">
-          <FriendAvatar seed={friend.seed} title={`${friend.name} 的头像`} />
-        </div>
-        <div className="min-w-0 flex-1 pt-0.5">
-          <div className="flex items-start gap-1.5">
-            <h2 className="break-words font-bold text-sm leading-5 text-slate-900 dark:text-white">
-              {friend.name}
-            </h2>
-            <Link2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-violet-500 dark:text-violet-300" />
+      <div className="flex flex-1 flex-col p-4">
+        <div className="flex items-start gap-3">
+          <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-slate-300/70 shadow-sm dark:border-white/15">
+            <FriendAvatar seed={friend.seed} title={`${friend.name} 的头像`} />
           </div>
-          {friend.tags.length > 0 && (
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {friend.tags.map((tag, index) => (
-                <span
-                  key={`${tag}-${index}`}
-                  className="rounded bg-violet-500/10 px-1.5 py-0.5 font-mono text-[9px] text-violet-600 dark:bg-violet-400/10 dark:text-violet-300"
-                >
-                  {tag}
-                </span>
-              ))}
+          <div className="min-w-0 flex-1 pt-0.5">
+            <div className="flex items-start gap-1.5">
+              <h2 className="break-words font-bold text-sm leading-5 text-slate-900 dark:text-white">
+                {friend.name}
+              </h2>
+              <Link2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-violet-500 dark:text-violet-300" />
             </div>
-          )}
+            {friend.tags.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {friend.tags.map((tag, tagIdx) => (
+                  <span
+                    key={`${tag}-${tagIdx}`}
+                    className="rounded bg-violet-500/10 px-1.5 py-0.5 font-mono text-[9px] text-violet-600 dark:bg-violet-400/10 dark:text-violet-300"
+                  >
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-violet-400/30 bg-violet-500/10 text-violet-600 transition-colors group-hover:border-violet-400/60 group-hover:bg-violet-500/20 dark:border-violet-300/20 dark:text-violet-300">
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </span>
         </div>
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-violet-400/30 bg-violet-500/10 text-violet-600 transition-colors group-hover:border-violet-400/60 group-hover:bg-violet-500/20 dark:border-violet-300/20 dark:text-violet-300">
-          <ArrowUpRight className="h-3.5 w-3.5" />
-        </span>
+        {friend.description && (
+          <p className="mt-4 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+            {friend.description}
+          </p>
+        )}
       </div>
-      {friend.description && (
-        <p className="mt-4 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-          {friend.description}
-        </p>
-      )}
-    </LiquidPixelCard>
+    </TactileLiquidGlassCard>
   </a>
 );
 
@@ -230,7 +238,8 @@ const FriendSkeletons: React.FC = () => (
     {[0, 1, 2, 3].map((item) => (
       <div
         key={item}
-        className="liquid-glass h-40 animate-pulse rounded-2xl border border-slate-300/50 p-4 dark:border-white/10"
+        className="tg-surface h-40 animate-pulse p-4"
+        style={{ '--tg-radius': '20px' } as React.CSSProperties}
       >
         <div className="flex gap-3">
           <div className="h-16 w-16 rounded-xl bg-slate-300/50 dark:bg-white/10" />
@@ -278,97 +287,118 @@ export const FriendsView: React.FC = () => {
   return (
     <>
       <div className="space-y-5">
-        <LiquidPixelCard
-          strong
-          accent="violet"
-          className="relative min-h-[240px] overflow-hidden p-6 sm:min-h-[270px] sm:p-9"
-          contentClassName="relative z-10 flex h-full flex-col justify-center"
+        <TactileLiquidGlassCard
+          accentRgb={[139, 92, 246]}
+          radius={22}
+          origin="left"
+          opticalReveal
+          shockwave
         >
-          <div className="pointer-events-none absolute inset-0 opacity-70 sm:inset-y-0 sm:left-auto sm:right-0 sm:w-[68%] sm:opacity-75">
-            <FriendHeroArt />
-            <div className="absolute inset-0 bg-gradient-to-r from-white/95 via-white/45 to-transparent dark:from-slate-950/95 dark:via-slate-950/45" />
-          </div>
-          <div className="relative max-w-[430px]">
-            <div className="flex items-center gap-2 font-pixel text-[10px] tracking-wider text-violet-600 dark:text-violet-300">
-              <span className="h-2 w-2 bg-violet-500" />
-              // FRIENDS
+          <div className="relative flex min-h-[240px] flex-col justify-center overflow-hidden p-6 sm:min-h-[270px] sm:p-9">
+            <div className="pointer-events-none absolute inset-0 opacity-70 sm:inset-y-0 sm:left-auto sm:right-0 sm:w-[68%] sm:opacity-75">
+              <FriendHeroArt />
+              <div className="absolute inset-0 bg-gradient-to-r from-white/95 via-white/45 to-transparent dark:from-slate-950/95 dark:via-slate-950/45" />
             </div>
-            <h1 className="mt-4 flex items-center gap-3 font-black text-5xl tracking-tight text-slate-900 dark:text-white sm:text-6xl">
-              友链
-              <Link2 className="h-8 w-8 rotate-[-12deg] text-violet-500 dark:text-violet-300" />
-            </h1>
-            <p className="mt-5 max-w-sm text-sm leading-7 text-slate-600 dark:text-slate-300">
-              一些志同道合的朋友，
+            <div className="relative z-10 max-w-[430px]">
+              <div className="flex items-center gap-2 font-pixel text-[10px] tracking-wider text-violet-600 dark:text-violet-300">
+                <span className="h-2 w-2 bg-violet-500" />
+                // FRIENDS
+              </div>
+              <h1 className="mt-4 flex items-center gap-3 font-black text-5xl tracking-tight text-slate-900 dark:text-white sm:text-6xl">
+                友链
+                <Link2 className="h-8 w-8 rotate-[-12deg] text-violet-500 dark:text-violet-300" />
+              </h1>
+              <p className="mt-5 max-w-sm text-sm leading-7 text-slate-600 dark:text-slate-300">
+                一些志同道合的朋友，
+                <br />
+                在各自的世界里发光。
+              </p>
+              <LiquidGlassButton
+                type="button"
+                data-custom-sound
+                accent="violet"
+                active
+                onClick={openApply}
+                className="mt-5 rounded-full px-4 py-2 font-mono text-[11px] font-semibold text-violet-700 dark:text-violet-200"
+                contentClassName="gap-1.5"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                申请友链
+              </LiquidGlassButton>
+            </div>
+            <div className="absolute right-6 top-7 z-10 hidden rounded bg-white/35 px-2 py-1 text-right font-pixel text-[9px] leading-5 tracking-wider text-violet-700/80 backdrop-blur-sm dark:bg-slate-950/25 dark:text-violet-200/80 sm:block">
+              GOOD FRIENDS
               <br />
-              在各自的世界里发光。
-            </p>
-            <LiquidGlassButton
-              type="button"
-              data-custom-sound
-              accent="violet"
-              active
-              onClick={openApply}
-              className="mt-5 rounded-full px-4 py-2 font-mono text-[11px] font-semibold text-violet-700 dark:text-violet-200"
-              contentClassName="gap-1.5"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              申请友链
-            </LiquidGlassButton>
+              BETTER JOURNEY
+              <span className="ml-1.5 inline-block text-[14px]">▸</span>
+            </div>
           </div>
-          <div className="absolute right-6 top-7 z-10 hidden rounded bg-white/35 px-2 py-1 text-right font-pixel text-[9px] leading-5 tracking-wider text-violet-700/80 backdrop-blur-sm dark:bg-slate-950/25 dark:text-violet-200/80 sm:block">
-            GOOD FRIENDS
-            <br />
-            BETTER JOURNEY
-            <span className="ml-1.5 inline-block text-[14px]">▸</span>
-          </div>
-        </LiquidPixelCard>
+        </TactileLiquidGlassCard>
 
         {loading ? (
           <FriendSkeletons />
         ) : error ? (
-          <div className="liquid-glass flex flex-col items-center justify-center gap-3 rounded-2xl border border-rose-400/30 p-8 text-center">
-            <div className="font-mono text-xs text-rose-600 dark:text-rose-300">
-              {error}
+          <TactileLiquidGlassCard
+            accentRgb={[244, 63, 94]}
+            radius={20}
+            origin="left"
+            opticalReveal
+            revealDelayMs={120}
+            shockwave
+          >
+            <div className="flex flex-col items-center justify-center gap-3 p-8 text-center">
+              <div className="font-mono text-xs text-rose-600 dark:text-rose-300">
+                {error}
+              </div>
+              <LiquidGlassButton
+                type="button"
+                accent="rose"
+                onClick={() => setRetryToken((token) => token + 1)}
+                className="rounded-full px-3.5 py-2 font-mono text-[11px] text-rose-600 dark:text-rose-300"
+                contentClassName="gap-1.5"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                重试
+              </LiquidGlassButton>
             </div>
-            <LiquidGlassButton
-              type="button"
-              accent="rose"
-              onClick={() => setRetryToken((token) => token + 1)}
-              className="rounded-full px-3.5 py-2 font-mono text-[11px] text-rose-600 dark:text-rose-300"
-              contentClassName="gap-1.5"
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-              重试
-            </LiquidGlassButton>
-          </div>
+          </TactileLiquidGlassCard>
         ) : friends.length === 0 ? (
-          <div className="liquid-glass flex flex-col items-center justify-center gap-3 rounded-2xl p-8 text-center">
-            <div className="flex h-14 w-14 items-center justify-center rounded-xl border-2 border-violet-400/30 bg-violet-500/10 text-violet-500 dark:text-violet-300">
-              <Link2 className="h-6 w-6" />
+          <TactileLiquidGlassCard
+            accentRgb={[139, 92, 246]}
+            radius={20}
+            origin="left"
+            opticalReveal
+            revealDelayMs={120}
+            shockwave
+          >
+            <div className="flex flex-col items-center justify-center gap-3 p-8 text-center">
+              <div className="flex h-14 w-14 items-center justify-center rounded-xl border-2 border-violet-400/30 bg-violet-500/10 text-violet-500 dark:text-violet-300">
+                <Link2 className="h-6 w-6" />
+              </div>
+              <div className="font-pixel text-[10px] tracking-wider text-violet-600 dark:text-violet-300">
+                NO FRIENDS YET
+              </div>
+              <p className="font-mono text-xs text-slate-500 dark:text-slate-400">
+                这里还很安静，来成为第一个朋友吧。
+              </p>
+              <LiquidGlassButton
+                type="button"
+                data-custom-sound
+                accent="violet"
+                active
+                onClick={openApply}
+                className="rounded-full px-3.5 py-2 font-mono text-[11px] font-semibold text-violet-700 dark:text-violet-200"
+                contentClassName="gap-1.5"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                申请友链
+              </LiquidGlassButton>
             </div>
-            <div className="font-pixel text-[10px] tracking-wider text-violet-600 dark:text-violet-300">
-              NO FRIENDS YET
-            </div>
-            <p className="font-mono text-xs text-slate-500 dark:text-slate-400">
-              这里还很安静，来成为第一个朋友吧。
-            </p>
-            <LiquidGlassButton
-              type="button"
-              data-custom-sound
-              accent="violet"
-              active
-              onClick={openApply}
-              className="rounded-full px-3.5 py-2 font-mono text-[11px] font-semibold text-violet-700 dark:text-violet-200"
-              contentClassName="gap-1.5"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              申请友链
-            </LiquidGlassButton>
-          </div>
+          </TactileLiquidGlassCard>
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {friends.map((friend) => (
-              <FriendCard key={friend.id} friend={friend} />
+            {friends.map((friend, index) => (
+              <FriendCard key={friend.id} friend={friend} index={index} />
             ))}
           </div>
         )}

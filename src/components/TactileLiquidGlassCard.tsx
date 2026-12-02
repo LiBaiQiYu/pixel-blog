@@ -5,6 +5,7 @@ import {
   getLiquidLensDisplacementMap,
   renderTactileGlassFrame,
 } from '../lib/liquid-glass/tactileGlassEngine';
+import { useEffectsQuality } from '../lib/effects-quality';
 
 export interface TactileLiquidGlassCardProps {
   /** Controlled visibility for popup/dropdown enter (780ms) & reverse exit (560ms) */
@@ -16,9 +17,11 @@ export interface TactileLiquidGlassCardProps {
   /** Corner radius in px (default 22) */
   radius?: number;
   /** Wavefront origin side for initial/keyed optical reveal */
-  origin?: 'left' | 'right' | 'top';
+  origin?: 'left' | 'right' | 'top' | 'bottom';
   /** Enable optical reveal wavefront on mount / visible / revealKey change */
   opticalReveal?: boolean;
+  /** Optional custom reverse-exit duration in ms (defaults to 560) */
+  exitDurationMs?: number;
   /** Enable SVG feDisplacementMap warp during reveal (set false on tall scrollable drawers to avoid CPU software rasterization) */
   svgRefraction?: boolean;
   /** Optional stagger delay (ms) before optical reveal starts */
@@ -51,6 +54,7 @@ export const TactileLiquidGlassCard: React.FC<TactileLiquidGlassCardProps> = ({
   radius = 22,
   origin = 'left',
   opticalReveal = true,
+  exitDurationMs = EXIT_DURATION_MS,
   svgRefraction = true,
   revealDelayMs = 0,
   revealOnView = false,
@@ -62,6 +66,12 @@ export const TactileLiquidGlassCard: React.FC<TactileLiquidGlassCardProps> = ({
 }) => {
   const rawId = useId().replace(/:/g, '');
   const filterId = `tg-chroma-${rawId}`;
+  const { capabilities } = useEffectsQuality();
+  const effectiveWebGL = capabilities.cardWebGL;
+  const effectiveOpticalReveal = opticalReveal && capabilities.cardWebGL;
+  const effectiveSvgRefraction = svgRefraction && capabilities.cardSvgRefraction;
+  const effectiveShockwave = shockwave && capabilities.cardShockwave;
+  const effectiveFpsCap = capabilities.cardFpsCap;
 
   const rootRef = useRef<HTMLDivElement | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
@@ -71,7 +81,7 @@ export const TactileLiquidGlassCard: React.FC<TactileLiquidGlassCardProps> = ({
   const feBlurRef = useRef<SVGFEGaussianBlurElement | null>(null);
 
   const [lensMapUrl, setLensMapUrl] = useState('');
-  const [usingWebGL, setUsingWebGL] = useState(true);
+  const [usingWebGL, setUsingWebGL] = useState(effectiveWebGL);
 
   const onAfterLeaveRef = useRef(onAfterLeave);
   useEffect(() => {
@@ -88,7 +98,7 @@ export const TactileLiquidGlassCard: React.FC<TactileLiquidGlassCardProps> = ({
     hasRevealedOnce: false,
     revealStart: 0,
     revealFrom: 0,
-    currentNorm: opticalReveal ? 0 : 1,
+    currentNorm: effectiveOpticalReveal ? 0 : 1,
     filterAttached: false,
     waves: [] as ActiveWave[],
     lastFrameAt: 0,
@@ -96,11 +106,13 @@ export const TactileLiquidGlassCard: React.FC<TactileLiquidGlassCardProps> = ({
     accentRgb,
     radius,
     origin,
-    opticalReveal,
-    svgRefraction,
+    opticalReveal: effectiveOpticalReveal,
+    exitDurationMs,
+    svgRefraction: effectiveSvgRefraction,
     revealDelayMs,
     revealOnView,
-    shockwave,
+    shockwave: effectiveShockwave,
+    fpsCap: effectiveFpsCap,
     lensMapUrl: '',
   });
 
@@ -108,18 +120,32 @@ export const TactileLiquidGlassCard: React.FC<TactileLiquidGlassCardProps> = ({
     animRef.current.accentRgb = accentRgb;
     animRef.current.radius = radius;
     animRef.current.origin = origin;
-    animRef.current.opticalReveal = opticalReveal;
-    animRef.current.svgRefraction = svgRefraction;
+    animRef.current.opticalReveal = effectiveOpticalReveal;
+    animRef.current.exitDurationMs = exitDurationMs;
+    animRef.current.svgRefraction = effectiveSvgRefraction;
     animRef.current.revealDelayMs = revealDelayMs;
     animRef.current.revealOnView = revealOnView;
-    animRef.current.shockwave = shockwave;
-  }, [accentRgb, radius, origin, opticalReveal, svgRefraction, revealDelayMs, revealOnView, shockwave]);
+    animRef.current.shockwave = effectiveShockwave;
+    animRef.current.fpsCap = effectiveFpsCap;
+  }, [
+    accentRgb,
+    radius,
+    origin,
+    effectiveOpticalReveal,
+    exitDurationMs,
+    effectiveSvgRefraction,
+    revealDelayMs,
+    revealOnView,
+    effectiveShockwave,
+    effectiveFpsCap,
+  ]);
 
   useEffect(() => {
+    if (!effectiveSvgRefraction) return;
     const url = getLiquidLensDisplacementMap();
     animRef.current.lensMapUrl = url;
     setLensMapUrl(url);
-  }, []);
+  }, [effectiveSvgRefraction]);
 
   // Trigger optical enter / reverse exit on mount, visible flip, or revealKey change
   useEffect(() => {
@@ -127,7 +153,7 @@ export const TactileLiquidGlassCard: React.FC<TactileLiquidGlassCardProps> = ({
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    if (!opticalReveal || reduced) {
+    if (!effectiveOpticalReveal || reduced) {
       animRef.current.currentNorm = visible ? 1 : 0;
       animRef.current.animMode = 'idle';
       animRef.current.pendingReveal = false;
@@ -164,18 +190,9 @@ export const TactileLiquidGlassCard: React.FC<TactileLiquidGlassCardProps> = ({
       animRef.current.revealFrom = animRef.current.currentNorm;
       animRef.current.revealStart = performance.now();
     }
-  }, [visible, opticalReveal, revealKey, revealDelayMs, revealOnView]);
+  }, [visible, effectiveOpticalReveal, revealKey, revealDelayMs, revealOnView]);
 
   useEffect(() => {
-    let rafId = 0;
-    let disposed = false;
-    let webglFailed = false;
-    const startEpoch = performance.now();
-
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
     const clearOpticalStyles = () => {
       const root = rootRef.current;
       const content = contentRef.current;
@@ -193,6 +210,22 @@ export const TactileLiquidGlassCard: React.FC<TactileLiquidGlassCardProps> = ({
       animRef.current.filterAttached = false;
     };
 
+    if (!effectiveWebGL) {
+      setUsingWebGL(false);
+      clearOpticalStyles();
+      return;
+    }
+
+    setUsingWebGL(true);
+    let rafId = 0;
+    let disposed = false;
+    let webglFailed = false;
+    const startEpoch = performance.now();
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
     const applyOpticalDOM = (norm: number) => {
       const root = rootRef.current;
       const content = contentRef.current;
@@ -203,8 +236,10 @@ export const TactileLiquidGlassCard: React.FC<TactileLiquidGlassCardProps> = ({
       const waveR = 4 + norm * 144;
       const orig = animRef.current.origin;
       const isTop = orig === 'top';
-      const originXNorm = isTop ? 0.5 : orig === 'right' ? 1.04 : -0.04;
-      const originYNorm = isTop ? -0.04 : 0.5;
+      const isBottom = orig === 'bottom';
+      const isVertical = isTop || isBottom;
+      const originXNorm = isVertical ? 0.5 : orig === 'right' ? 1.04 : -0.04;
+      const originYNorm = isTop ? -0.04 : isBottom ? 1.04 : 0.5;
 
       // 1) Outer shell clip-path (NEVER breaks backdrop-filter: blur() in Chromium!)
       const rad = `${animRef.current.radius}px`;
@@ -212,6 +247,8 @@ export const TactileLiquidGlassCard: React.FC<TactileLiquidGlassCardProps> = ({
       const clipPct = Math.max(0, (1 - safeNorm) * 100);
       if (isTop) {
         root.style.clipPath = `inset(0px 0px ${clipPct.toFixed(2)}% 0px round ${rad})`;
+      } else if (isBottom) {
+        root.style.clipPath = `inset(${clipPct.toFixed(2)}% 0px 0px 0px round ${rad})`;
       } else if (orig === 'right') {
         root.style.clipPath = `inset(0px 0px 0px ${clipPct.toFixed(2)}% round ${rad})`;
       } else {
@@ -228,8 +265,8 @@ export const TactileLiquidGlassCard: React.FC<TactileLiquidGlassCardProps> = ({
       const cSolid = Math.max(0, waveR - 38);
       const cSoft = Math.max(0, waveR - 14);
       const cFade = Math.max(2, waveR + 4);
-      const ellRx = isTop ? w * 1.28 : w;
-      const ellRy = isTop ? h : h * 1.28;
+      const ellRx = isVertical ? w * 1.28 : w;
+      const ellRy = isVertical ? h : h * 1.28;
       const contentMask = `radial-gradient(ellipse ${ellRx.toFixed(1)}px ${ellRy.toFixed(1)}px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px, rgba(0,0,0,1) ${cSolid.toFixed(1)}%, rgba(0,0,0,0.78) ${cSoft.toFixed(1)}%, rgba(0,0,0,0) ${cFade.toFixed(1)}%)`;
       content.style.webkitMaskImage = contentMask;
       content.style.maskImage = contentMask;
@@ -338,8 +375,13 @@ export const TactileLiquidGlassCard: React.FC<TactileLiquidGlassCardProps> = ({
         st.waves.length > 0 ||
         Math.abs(st.hoverTarget - st.hoverMix) > 0.008;
 
-      // Dynamic throttling: 60fps during reveal/hover/waves, ~15fps during calm breathing
+      // Dynamic throttling: capped by tier FPS during active motion, ~15fps during calm breathing
+      const minActiveInterval =
+        st.fpsCap > 0 && st.fpsCap < 55 ? 1000 / st.fpsCap : 0;
       if (!isActiveMotion && now - st.lastFrameAt < 66) {
+        return;
+      }
+      if (isActiveMotion && minActiveInterval > 0 && now - st.lastFrameAt < minActiveInterval) {
         return;
       }
       st.lastFrameAt = now;
@@ -360,7 +402,8 @@ export const TactileLiquidGlassCard: React.FC<TactileLiquidGlassCardProps> = ({
           applyOpticalDOM(st.currentNorm);
         }
       } else if (st.animMode === 'exit') {
-        const rawT = Math.max(0, Math.min(1, (now - st.revealStart) / EXIT_DURATION_MS));
+        const exitDur = Math.max(120, st.exitDurationMs);
+        const rawT = Math.max(0, Math.min(1, (now - st.revealStart) / exitDur));
         const eased = Math.pow(rawT, 1.85);
         st.currentNorm = st.revealFrom * (1 - eased);
         if (rawT >= 1) {
@@ -400,8 +443,14 @@ export const TactileLiquidGlassCard: React.FC<TactileLiquidGlassCardProps> = ({
           pointerY: st.pointerY,
           hoverMix: st.hoverMix,
           reveal: st.currentNorm,
-          originX: st.origin === 'top' ? 0.5 : st.origin === 'right' ? 1.04 : -0.04,
-          originY: st.origin === 'top' ? -0.04 : 0.5,
+          originX:
+            st.origin === 'top' || st.origin === 'bottom'
+              ? 0.5
+              : st.origin === 'right'
+                ? 1.04
+                : -0.04,
+          originY:
+            st.origin === 'top' ? -0.04 : st.origin === 'bottom' ? 1.04 : 0.5,
           waveX: w1 ? w1.x : 0.5,
           waveY: w1 ? w1.y : 0.5,
           waveProgress: w1Prog,
@@ -448,9 +497,10 @@ export const TactileLiquidGlassCard: React.FC<TactileLiquidGlassCardProps> = ({
       cancelAnimationFrame(rafId);
       clearOpticalStyles();
     };
-  }, [filterId]);
+  }, [filterId, effectiveWebGL]);
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!effectiveWebGL) return;
     const root = rootRef.current;
     if (!root) return;
     const rect = root.getBoundingClientRect();
@@ -468,7 +518,7 @@ export const TactileLiquidGlassCard: React.FC<TactileLiquidGlassCardProps> = ({
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!shockwave || e.button !== 0) return;
+    if (!effectiveShockwave || !effectiveWebGL || e.button !== 0) return;
     const root = rootRef.current;
     if (!root) return;
     const rect = root.getBoundingClientRect();
@@ -489,17 +539,17 @@ export const TactileLiquidGlassCard: React.FC<TactileLiquidGlassCardProps> = ({
   return (
     <div
       ref={rootRef}
-      onPointerMove={handlePointerMove}
-      onPointerEnter={handlePointerEnter}
-      onPointerLeave={handlePointerLeave}
-      onPointerDown={handlePointerDown}
+      onPointerMove={effectiveWebGL ? handlePointerMove : undefined}
+      onPointerEnter={effectiveWebGL ? handlePointerEnter : undefined}
+      onPointerLeave={effectiveWebGL ? handlePointerLeave : undefined}
+      onPointerDown={effectiveWebGL && effectiveShockwave ? handlePointerDown : undefined}
       style={{ '--tg-radius': `${radius}px` } as React.CSSProperties}
-      className={`tg-surface ${opticalReveal && svgRefraction ? 'has-optical-reveal' : ''} ${
+      className={`tg-surface ${effectiveOpticalReveal && effectiveSvgRefraction ? 'has-optical-reveal' : ''} ${
         usingWebGL ? 'tg-webgl' : 'tg-fallback'
       } ${className}`}
     >
-      {/* Hidden SVG Snell refraction filter (omitted when svgRefraction={false} for pure GPU compositing) */}
-      {opticalReveal && svgRefraction && (
+      {/* Hidden SVG Snell refraction filter (omitted when svgRefraction={false} or downgraded) */}
+      {effectiveOpticalReveal && effectiveSvgRefraction && (
         <svg className="tg-svg-defs" width="0" height="0" aria-hidden="true">
           <defs>
             <filter
@@ -540,8 +590,10 @@ export const TactileLiquidGlassCard: React.FC<TactileLiquidGlassCardProps> = ({
         </svg>
       )}
 
-      {/* Optical Caustics & Shockwave Surface Canvas */}
-      <canvas ref={canvasRef} aria-hidden="true" className="tg-caustics-canvas" />
+      {/* Optical Caustics & Shockwave Surface Canvas (omitted in low tier) */}
+      {effectiveWebGL && (
+        <canvas ref={canvasRef} aria-hidden="true" className="tg-caustics-canvas" />
+      )}
 
       {/* Content Layer with 28px optical bleed buffer */}
       <div className={`tg-content ${contentClassName}`} ref={contentRef}>

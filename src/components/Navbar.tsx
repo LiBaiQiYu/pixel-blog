@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Sun,
   Moon,
@@ -11,6 +12,11 @@ import {
   Maximize2,
   Music,
   Music2,
+  Sparkles,
+  SlidersHorizontal,
+  RotateCcw,
+  Zap,
+  Check,
 } from 'lucide-react';
 import {
   BlogPost,
@@ -23,6 +29,7 @@ import { PixelLogoMark } from './PixelArtwork';
 import {
   GlassDrawParams,
   NavbarLiquidGlassEngine,
+  subscribeWebGLGlassClarity,
   Vec4,
 } from '../lib/liquid-glass/engine';
 import { ScrollBackdropProxy } from '../lib/liquid-glass/scroll-proxy';
@@ -31,6 +38,12 @@ import {
   LiquidButtonSpring,
   LiquidTabSpring,
 } from '../lib/liquid-glass/spring';
+import {
+  EFFECTS_MODE_META,
+  type CardWebGLMode,
+  type EffectsPreference,
+  useEffectsQuality,
+} from '../lib/effects-quality';
 
 const CONTENT_PAGES: { id: ContentPage; label: string }[] = [
   { id: 'home', label: '首页' },
@@ -40,7 +53,7 @@ const CONTENT_PAGES: { id: ContentPage; label: string }[] = [
 ];
 
 const CANVAS_PAD_CSS = 44;
-const ACTION_COUNT = 5;
+const ACTION_COUNT = 6;
 
 interface NavbarProps {
   viewMode: ViewMode;
@@ -123,6 +136,71 @@ export const Navbar: React.FC<NavbarProps> = ({
   const buttonSpringsRef = useRef<LiquidButtonSpring[]>(
     Array.from({ length: ACTION_COUNT }, () => new LiquidButtonSpring())
   );
+
+  const {
+    preference: effectsPreference,
+    tier: effectsTier,
+    autoTier: effectsAutoTier,
+    customConfig,
+    capabilities: effectsCapabilities,
+    setPreference: setEffectsPreference,
+    updateCustomConfig,
+    resetCustomConfig,
+  } = useEffectsQuality();
+  const enableNavbarWebGL = effectsCapabilities.webglNavbar;
+  const [effectsMenuOpen, setEffectsMenuOpen] = useState(false);
+  const [effectsMenuPos, setEffectsMenuPos] = useState<{
+    left: number;
+    top: number;
+    width: number;
+    maxHeight: number;
+  } | null>(null);
+  const effectsMenuRef = useRef<HTMLDivElement | null>(null);
+  const effectsPortalRef = useRef<HTMLDivElement | null>(null);
+
+  const updateEffectsMenuPos = useCallback(() => {
+    const anchor = effectsMenuRef.current;
+    if (!anchor) return;
+    const rect = anchor.getBoundingClientRect();
+    const shellRect = shellRef.current?.getBoundingClientRect();
+    const width = Math.min(316, window.innerWidth - 24);
+    const left = Math.min(
+      Math.max(rect.right - width, 12),
+      Math.max(12, window.innerWidth - width - 12)
+    );
+    const top = (shellRect ? shellRect.bottom : rect.bottom) + 8;
+    const maxHeight = Math.max(240, window.innerHeight - top - 16);
+    setEffectsMenuPos({ left, top, width, maxHeight });
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!effectsMenuOpen) return;
+    updateEffectsMenuPos();
+  }, [effectsMenuOpen, updateEffectsMenuPos]);
+
+  useEffect(() => {
+    if (!effectsMenuOpen) return;
+    const handleOutside = (e: PointerEvent) => {
+      const target = e.target as Node | null;
+      if (!target) return;
+      if (effectsMenuRef.current?.contains(target)) return;
+      if (effectsPortalRef.current?.contains(target)) return;
+      setEffectsMenuOpen(false);
+    };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setEffectsMenuOpen(false);
+    };
+    document.addEventListener('pointerdown', handleOutside);
+    document.addEventListener('keydown', handleKey);
+    window.addEventListener('resize', updateEffectsMenuPos);
+    window.addEventListener('scroll', updateEffectsMenuPos, true);
+    return () => {
+      document.removeEventListener('pointerdown', handleOutside);
+      document.removeEventListener('keydown', handleKey);
+      window.removeEventListener('resize', updateEffectsMenuPos);
+      window.removeEventListener('scroll', updateEffectsMenuPos, true);
+    };
+  }, [effectsMenuOpen, updateEffectsMenuPos]);
 
   const [glReady, setGlReady] = useState(false);
 
@@ -212,6 +290,15 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   // Main WebGL2 Liquid Glass lifecycle & render loop
   useEffect(() => {
+    if (!enableNavbarWebGL) {
+      setGlReady(false);
+      wakeLoopRef.current = () => {};
+      for (const iconEl of actionIconRefs.current) {
+        if (iconEl) iconEl.style.transform = '';
+      }
+      return;
+    }
+
     const canvas = canvasRef.current;
     const shell = shellRef.current;
     if (!canvas || !shell) return;
@@ -688,6 +775,10 @@ export const Navbar: React.FC<NavbarProps> = ({
     document.addEventListener('visibilitychange', onVisibilityChange);
     canvas.addEventListener('webglcontextlost', onContextLost);
     canvas.addEventListener('webglcontextrestored', onContextRestored);
+    const unsubClarity = subscribeWebGLGlassClarity(() => {
+      scrollDirtyRef.current = true;
+      wakeLoop();
+    });
 
     // Redraw HiDPI tab labels once custom web fonts finish loading
     let fontCancelled = false;
@@ -705,6 +796,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       fontCancelled = true;
       if (rafId) cancelAnimationFrame(rafId);
       ro.disconnect();
+      unsubClarity();
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
       window.removeEventListener('pointermove', onPointerMoveWindow);
@@ -715,7 +807,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       engineRef.current = null;
       scrollProxyRef.current = null;
     };
-  }, []);
+  }, [enableNavbarWebGL]);
 
   // ---- Interactive pointer handlers for the 4-Tab Liquid Glass Segmented Control ----
   const handleTabNavPointerDown = useCallback(
@@ -963,17 +1055,19 @@ export const Navbar: React.FC<NavbarProps> = ({
       <div
         ref={shellRef}
         className={`relative flex flex-col gap-2 sm:gap-2.5 rounded-2xl md:rounded-full px-3 py-2 sm:px-4 sm:py-2.5 ${
-          glReady ? 'navbar-gl-shell' : 'liquid-glass-strong overflow-hidden'
+          glReady ? 'navbar-gl-shell' : 'liquid-glass-strong'
         }`}
       >
         {/* WebGL2 Liquid Glass Canvas (extended 44px on each side so analytical outer shadow is never clipped) */}
-        <canvas
-          ref={canvasRef}
-          aria-hidden="true"
-          className={`pointer-events-none absolute -inset-[44px] z-0 h-[calc(100%+88px)] w-[calc(100%+88px)] transition-opacity duration-200 ${
-            glReady ? 'opacity-100' : 'opacity-0'
-          }`}
-        />
+        {enableNavbarWebGL && (
+          <canvas
+            ref={canvasRef}
+            aria-hidden="true"
+            className={`pointer-events-none absolute -inset-[44px] z-0 h-[calc(100%+88px)] w-[calc(100%+88px)] transition-opacity duration-200 ${
+              glReady ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
+        )}
 
         {/* Fallback CSS Top Specular Line (replaced by WebGL2 analytical erf rim highlight) */}
         {!glReady && (
@@ -1128,6 +1222,487 @@ export const Navbar: React.FC<NavbarProps> = ({
                 )}
               </span>
             </button>
+
+            <div ref={effectsMenuRef} className="relative">
+              <button
+                type="button"
+                {...bindActionButton(5)}
+                onClick={() => setEffectsMenuOpen((prev) => !prev)}
+                aria-expanded={effectsMenuOpen}
+                aria-haspopup="menu"
+                className={`${actionBaseClass} h-8 w-8 sm:h-9 sm:w-9 ${
+                  effectsTier === 'high'
+                    ? 'text-sky-600 dark:text-cyan-300'
+                    : effectsTier === 'custom'
+                      ? 'text-violet-600 dark:text-violet-300'
+                      : 'text-emerald-600 dark:text-emerald-300'
+                }`}
+                title={`特效档位：${
+                  effectsPreference === 'auto'
+                    ? `自动（${EFFECTS_MODE_META[effectsTier].shortLabel}）`
+                    : EFFECTS_MODE_META[effectsTier].label
+                }`}
+                aria-label="切换页面特效档位"
+              >
+                <span
+                  ref={(el) => {
+                    actionIconRefs.current[5] = el;
+                  }}
+                  className="flex items-center justify-center will-change-transform"
+                >
+                  {effectsTier === 'high' ? (
+                    <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                  ) : effectsTier === 'custom' ? (
+                    <SlidersHorizontal className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                  ) : (
+                    <Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                  )}
+                </span>
+              </button>
+
+              {effectsMenuOpen &&
+                effectsMenuPos &&
+                typeof document !== 'undefined' &&
+                createPortal(
+                  <div
+                    ref={effectsPortalRef}
+                    role="menu"
+                    aria-label="页面特效档位"
+                    style={{
+                      left: effectsMenuPos.left,
+                      top: effectsMenuPos.top,
+                      width: effectsMenuPos.width,
+                      maxHeight: effectsMenuPos.maxHeight,
+                    }}
+                    className="fixed z-[95] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200/85 dark:border-white/15 bg-white/95 dark:bg-slate-900/95 p-2.5 shadow-2xl backdrop-blur-md space-y-1.5"
+                  >
+                    <div className="flex items-center justify-between px-2 py-1 border-b border-slate-200/70 dark:border-white/10">
+                      <span className="text-[11px] font-mono font-bold text-slate-700 dark:text-slate-200">
+                        WebGL / 液态玻璃档位
+                      </span>
+                      <span
+                        className={`text-[10px] font-mono px-1.5 py-0.5 rounded-md ${
+                          effectsTier === 'custom'
+                            ? 'bg-violet-500/12 text-violet-700 dark:text-violet-300'
+                            : effectsTier === 'low'
+                              ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
+                              : 'bg-sky-500/12 text-sky-700 dark:text-cyan-300'
+                        }`}
+                      >
+                        当前：{EFFECTS_MODE_META[effectsTier].shortLabel}
+                      </span>
+                    </div>
+
+                    <div className="space-y-1">
+                      {(
+                        [
+                          {
+                            id: 'auto' as EffectsPreference,
+                            label: `自动（${EFFECTS_MODE_META[effectsAutoTier].shortLabel}）`,
+                            desc: '按设备性能自动开关 WebGL/SVG 特效，移动端默认极速',
+                          },
+                          {
+                            id: 'high' as EffectsPreference,
+                            label: EFFECTS_MODE_META.high.label,
+                            desc: EFFECTS_MODE_META.high.description,
+                          },
+                          {
+                            id: 'low' as EffectsPreference,
+                            label: EFFECTS_MODE_META.low.label,
+                            desc: EFFECTS_MODE_META.low.description,
+                          },
+                          {
+                            id: 'custom' as EffectsPreference,
+                            label: EFFECTS_MODE_META.custom.label,
+                            desc: EFFECTS_MODE_META.custom.description,
+                          },
+                        ] as const
+                      ).map((item) => {
+                        const selected = effectsPreference === item.id;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            role="menuitemradio"
+                            aria-checked={selected}
+                            onClick={() => {
+                              setEffectsPreference(item.id);
+                              if (item.id !== 'custom') {
+                                setEffectsMenuOpen(false);
+                              }
+                            }}
+                            className={`w-full text-left px-2.5 py-1.5 rounded-xl transition-colors ${
+                              selected
+                                ? item.id === 'custom'
+                                  ? 'bg-violet-500/12 dark:bg-violet-400/15 text-violet-700 dark:text-violet-200'
+                                  : 'bg-sky-500/12 dark:bg-cyan-400/15 text-sky-700 dark:text-cyan-200'
+                                : 'hover:bg-slate-100/80 dark:hover:bg-white/5 text-slate-700 dark:text-slate-200'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2 text-xs font-semibold">
+                              <span>{item.label}</span>
+                              {selected && (
+                                <Check
+                                  className={`w-3.5 h-3.5 shrink-0 ${
+                                    item.id === 'custom'
+                                      ? 'text-violet-600 dark:text-violet-300'
+                                      : 'text-sky-600 dark:text-cyan-300'
+                                  }`}
+                                />
+                              )}
+                            </div>
+                            <p className="mt-0.5 text-[10px] leading-snug text-slate-500 dark:text-slate-400">
+                              {item.desc}
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {effectsPreference === 'custom' && (
+                      <div className="mt-1.5 rounded-xl border border-violet-400/25 bg-slate-50/80 dark:bg-slate-950/60 p-2.5 space-y-2.5">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-mono font-bold tracking-wide text-violet-700 dark:text-violet-300">
+                            CUSTOM // 细粒度特效配置
+                          </span>
+                          <button
+                            type="button"
+                            onClick={resetCustomConfig}
+                            className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-mono text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-slate-200 transition-colors"
+                            title="恢复自定义默认配置"
+                          >
+                            <RotateCcw className="w-2.5 h-2.5" />
+                            <span>重置</span>
+                          </button>
+                        </div>
+
+                        {/* 1. 导航栏液态玻璃 WebGL2 */}
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="text-[11px] font-medium text-slate-800 dark:text-slate-100">
+                              导航栏 WebGL2 折射
+                            </div>
+                            <div className="text-[9px] text-slate-500 dark:text-slate-400">
+                              顶栏色散与滚动背景实时采样
+                            </div>
+                          </div>
+                          <div className="inline-flex shrink-0 rounded-lg bg-slate-200/75 dark:bg-white/10 p-0.5 text-[10px] font-mono">
+                            {(
+                              [
+                                { val: false, label: '关' },
+                                { val: true, label: '开' },
+                              ] as const
+                            ).map((opt) => (
+                              <button
+                                key={opt.label}
+                                type="button"
+                                onClick={() =>
+                                  updateCustomConfig({ webglNavbar: opt.val })
+                                }
+                                className={`px-2 py-0.5 rounded-md transition-colors ${
+                                  customConfig.webglNavbar === opt.val
+                                    ? 'bg-white dark:bg-sky-500/30 text-sky-700 dark:text-cyan-200 font-semibold shadow-xs'
+                                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                                }`}
+                              >
+                                {opt.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* 2. 控件共享 WebGL2 */}
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="text-[11px] font-medium text-slate-800 dark:text-slate-100">
+                              按钮 / Tab / 输入框 WebGL2
+                            </div>
+                            <div className="text-[9px] text-slate-500 dark:text-slate-400">
+                              关闭后回退轻量 CSS 液态胶囊
+                            </div>
+                          </div>
+                          <div className="inline-flex shrink-0 rounded-lg bg-slate-200/75 dark:bg-white/10 p-0.5 text-[10px] font-mono">
+                            {(
+                              [
+                                { val: false, label: '关' },
+                                { val: true, label: '开' },
+                              ] as const
+                            ).map((opt) => (
+                              <button
+                                key={opt.label}
+                                type="button"
+                                onClick={() =>
+                                  updateCustomConfig({ webglControls: opt.val })
+                                }
+                                className={`px-2 py-0.5 rounded-md transition-colors ${
+                                  customConfig.webglControls === opt.val
+                                    ? 'bg-white dark:bg-sky-500/30 text-sky-700 dark:text-cyan-200 font-semibold shadow-xs'
+                                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                                }`}
+                              >
+                                {opt.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* 3. 卡片 & 弹窗光学玻璃级别 */}
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="text-[11px] font-medium text-slate-800 dark:text-slate-100">
+                              卡片 / 弹窗光幕 WebGL
+                            </div>
+                            <div className="text-[9px] text-slate-500 dark:text-slate-400">
+                              焦散边光与推进光幕帧率上限
+                            </div>
+                          </div>
+                          <div className="inline-flex shrink-0 rounded-lg bg-slate-200/75 dark:bg-white/10 p-0.5 text-[10px] font-mono">
+                            {(
+                              [
+                                { val: 'off' as CardWebGLMode, label: '关' },
+                                { val: '30fps' as CardWebGLMode, label: '30' },
+                                { val: '60fps' as CardWebGLMode, label: '60' },
+                              ] as const
+                            ).map((opt) => (
+                              <button
+                                key={opt.val}
+                                type="button"
+                                onClick={() =>
+                                  updateCustomConfig({ cardWebGL: opt.val })
+                                }
+                                className={`px-2 py-0.5 rounded-md transition-colors ${
+                                  customConfig.cardWebGL === opt.val
+                                    ? 'bg-white dark:bg-sky-500/30 text-sky-700 dark:text-cyan-200 font-semibold shadow-xs'
+                                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                                }`}
+                              >
+                                {opt.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* 4. SVG 液态折射滤镜 */}
+                        <div
+                          className={`flex items-center justify-between gap-2 transition-opacity ${
+                            customConfig.cardWebGL === 'off'
+                              ? 'opacity-45'
+                              : 'opacity-100'
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <div className="text-[11px] font-medium text-slate-800 dark:text-slate-100">
+                              SVG 光学折射滤镜
+                            </div>
+                            <div className="text-[9px] text-slate-500 dark:text-slate-400">
+                              {customConfig.cardWebGL === 'off'
+                                ? '需先开启卡片光幕 WebGL'
+                                : '展开时的液态透镜扭曲（较吃性能）'}
+                            </div>
+                          </div>
+                          <div className="inline-flex shrink-0 rounded-lg bg-slate-200/75 dark:bg-white/10 p-0.5 text-[10px] font-mono">
+                            {(
+                              [
+                                { val: false, label: '关' },
+                                { val: true, label: '开' },
+                              ] as const
+                            ).map((opt) => (
+                              <button
+                                key={opt.label}
+                                type="button"
+                                disabled={customConfig.cardWebGL === 'off'}
+                                onClick={() =>
+                                  updateCustomConfig({
+                                    cardSvgRefraction: opt.val,
+                                  })
+                                }
+                                className={`px-2 py-0.5 rounded-md transition-colors disabled:cursor-not-allowed ${
+                                  customConfig.cardSvgRefraction === opt.val &&
+                                  customConfig.cardWebGL !== 'off'
+                                    ? 'bg-white dark:bg-sky-500/30 text-sky-700 dark:text-cyan-200 font-semibold shadow-xs'
+                                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                                }`}
+                              >
+                                {opt.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* 5. 卡片点击水波纹 */}
+                        <div
+                          className={`flex items-center justify-between gap-2 transition-opacity ${
+                            customConfig.cardWebGL === 'off'
+                              ? 'opacity-45'
+                              : 'opacity-100'
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <div className="text-[11px] font-medium text-slate-800 dark:text-slate-100">
+                              卡片点击水波纹
+                            </div>
+                            <div className="text-[9px] text-slate-500 dark:text-slate-400">
+                              {customConfig.cardWebGL === 'off'
+                                ? '需先开启卡片光幕 WebGL'
+                                : '点击液态表面时的涟漪与四壁回弹'}
+                            </div>
+                          </div>
+                          <div className="inline-flex shrink-0 rounded-lg bg-slate-200/75 dark:bg-white/10 p-0.5 text-[10px] font-mono">
+                            {(
+                              [
+                                { val: false, label: '关' },
+                                { val: true, label: '开' },
+                              ] as const
+                            ).map((opt) => (
+                              <button
+                                key={opt.label}
+                                type="button"
+                                disabled={customConfig.cardWebGL === 'off'}
+                                onClick={() =>
+                                  updateCustomConfig({ cardShockwave: opt.val })
+                                }
+                                className={`px-2 py-0.5 rounded-md transition-colors disabled:cursor-not-allowed ${
+                                  customConfig.cardShockwave === opt.val &&
+                                  customConfig.cardWebGL !== 'off'
+                                    ? 'bg-white dark:bg-sky-500/30 text-sky-700 dark:text-cyan-200 font-semibold shadow-xs'
+                                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                                }`}
+                              >
+                                {opt.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* 6. WebGL2 液态玻璃通透度（滑条） */}
+                        <div
+                          className={`space-y-1.5 pt-1 border-t border-slate-200/60 dark:border-white/10 transition-opacity ${
+                            !customConfig.webglNavbar &&
+                            !customConfig.webglControls
+                              ? 'opacity-45'
+                              : 'opacity-100'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="text-[11px] font-medium text-slate-800 dark:text-slate-100">
+                                WebGL2 玻璃通透度
+                              </div>
+                              <div className="text-[9px] text-slate-500 dark:text-slate-400">
+                                {!customConfig.webglNavbar &&
+                                !customConfig.webglControls
+                                  ? '需先开启导航栏或控件 WebGL2'
+                                  : '调节液态玻璃雾面透明度与清澈感'}
+                              </div>
+                            </div>
+                            <span className="shrink-0 rounded-md bg-sky-500/12 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-sky-700 dark:text-cyan-300">
+                              {customConfig.webglGlassClarity}%
+                            </span>
+                          </div>
+                          <input
+                            type="range"
+                            min={0}
+                            max={100}
+                            step={1}
+                            disabled={
+                              !customConfig.webglNavbar &&
+                              !customConfig.webglControls
+                            }
+                            aria-label="WebGL2 玻璃通透度"
+                            value={customConfig.webglGlassClarity}
+                            onChange={(e) =>
+                              updateCustomConfig({
+                                webglGlassClarity: Number(e.target.value),
+                              })
+                            }
+                            className="effects-range-slider w-full"
+                          />
+                          <div className="flex items-center justify-between font-mono text-[9px] text-slate-400 dark:text-slate-500">
+                            <span>磨砂厚实</span>
+                            <span>默认 50%</span>
+                            <span>清澈水晶</span>
+                          </div>
+                        </div>
+
+                        {/* 7. 玻璃背景模糊度（滑条） */}
+                        <div className="space-y-1.5 pt-1 border-t border-slate-200/60 dark:border-white/10">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="text-[11px] font-medium text-slate-800 dark:text-slate-100">
+                                玻璃背景模糊度
+                              </div>
+                              <div className="text-[9px] text-slate-500 dark:text-slate-400">
+                                backdrop-filter 实时磨砂半径（0px 即关闭）
+                              </div>
+                            </div>
+                            <span className="shrink-0 rounded-md bg-violet-500/12 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-violet-700 dark:text-violet-300">
+                              {customConfig.backdropBlurPx === 0
+                                ? '关闭'
+                                : `${customConfig.backdropBlurPx}px`}
+                            </span>
+                          </div>
+                          <input
+                            type="range"
+                            min={0}
+                            max={24}
+                            step={1}
+                            aria-label="玻璃背景模糊度"
+                            value={customConfig.backdropBlurPx}
+                            onChange={(e) =>
+                              updateCustomConfig({
+                                backdropBlurPx: Number(e.target.value),
+                              })
+                            }
+                            className="effects-range-slider w-full"
+                          />
+                          <div className="flex items-center justify-between font-mono text-[9px] text-slate-400 dark:text-slate-500">
+                            <span>关闭 0px</span>
+                            <span>12px</span>
+                            <span>24px</span>
+                          </div>
+                        </div>
+
+                        {/* 8. 玻璃背景透明度（滑条） */}
+                        <div className="space-y-1.5 pt-1 border-t border-slate-200/60 dark:border-white/10">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="text-[11px] font-medium text-slate-800 dark:text-slate-100">
+                                玻璃背景透明度
+                              </div>
+                              <div className="text-[9px] text-slate-500 dark:text-slate-400">
+                                调节卡片与弹窗玻璃底色的透明程度
+                              </div>
+                            </div>
+                            <span className="shrink-0 rounded-md bg-emerald-500/12 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                              {customConfig.glassBgTransparency}%
+                            </span>
+                          </div>
+                          <input
+                            type="range"
+                            min={0}
+                            max={100}
+                            step={1}
+                            aria-label="玻璃背景透明度"
+                            value={customConfig.glassBgTransparency}
+                            onChange={(e) =>
+                              updateCustomConfig({
+                                glassBgTransparency: Number(e.target.value),
+                              })
+                            }
+                            className="effects-range-slider w-full"
+                          />
+                          <div className="flex items-center justify-between font-mono text-[9px] text-slate-400 dark:text-slate-500">
+                            <span>不透明 0%</span>
+                            <span>默认 30%</span>
+                            <span>全透明 100%</span>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>,
+                  document.body
+                )}
+            </div>
 
             <button
               type="button"

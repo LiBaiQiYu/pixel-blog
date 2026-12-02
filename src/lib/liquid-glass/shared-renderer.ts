@@ -6,6 +6,7 @@
 
 import {
   NavbarLiquidGlassEngine,
+  subscribeWebGLGlassClarity,
   type NavbarRenderFrame,
 } from './engine';
 import { ScrollBackdropProxy } from './scroll-proxy';
@@ -138,6 +139,7 @@ class SharedLiquidGlassManager {
       attributes: true,
       attributeFilter: ['class'],
     });
+    subscribeWebGLGlassClarity(markDirtyAndWake);
   }
 
   register(client: SharedGlassClient) {

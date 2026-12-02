@@ -11,6 +11,40 @@ import {
 export type Vec4 = [number, number, number, number];
 export type Vec2 = [number, number];
 
+// Global WebGL2 liquid glass clarity (0 = frosted/dense, 50 = default balanced, 100 = ultra crystal clear)
+let globalGlassClarity = 50;
+const glassClarityListeners = new Set<() => void>();
+
+export function setWebGLGlassClarity(clarity: number) {
+  const clamped = Math.max(0, Math.min(100, Math.round(clarity)));
+  if (globalGlassClarity === clamped) return;
+  globalGlassClarity = clamped;
+  for (const listener of glassClarityListeners) {
+    listener();
+  }
+}
+
+export function subscribeWebGLGlassClarity(listener: () => void): () => void {
+  glassClarityListeners.add(listener);
+  return () => {
+    glassClarityListeners.delete(listener);
+  };
+}
+
+function getGlassClarityScales(): { surfaceAlphaScale: number; blurScale: number } {
+  const t = globalGlassClarity / 100;
+  // Piecewise linear around 50% so clarity = 50 yields exact 1.0 (default tuning)
+  const surfaceAlphaScale =
+    t <= 0.5
+      ? 1.85 - (t / 0.5) * 0.85
+      : 1.0 - ((t - 0.5) / 0.5) * 0.85;
+  const blurScale =
+    t <= 0.5
+      ? 1.75 - (t / 0.5) * 0.75
+      : 1.0 - ((t - 0.5) / 0.5) * 0.75;
+  return { surfaceAlphaScale, blurScale };
+}
+
 export interface GlassDrawParams {
   /** Element center in band-local CSS pixels */
   centerCss: Vec2;
@@ -842,8 +876,19 @@ export class NavbarLiquidGlassEngine {
     gl.uniform1f(loc.uContrast, params.contrast);
     gl.uniform1f(loc.uSaturation, params.saturation);
 
+    const { surfaceAlphaScale } = getGlassClarityScales();
+    const scaledSurfaceAlpha = Math.min(
+      0.92,
+      params.surfaceColor[3] * surfaceAlphaScale
+    );
     gl.uniform4fv(loc.uTintColor, params.tintColor);
-    gl.uniform4fv(loc.uSurfaceColor, params.surfaceColor);
+    gl.uniform4f(
+      loc.uSurfaceColor,
+      params.surfaceColor[0],
+      params.surfaceColor[1],
+      params.surfaceColor[2],
+      scaledSurfaceAlpha
+    );
 
     gl.uniform1i(loc.uHighlightType, params.highlightType);
     gl.uniform4fv(loc.uHighlightColor, params.highlightColor);
@@ -1035,9 +1080,10 @@ export class NavbarLiquidGlassEngine {
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
     // 4) Separable 2-Pass Gaussian blur for the Outer Navbar Glass
+    const { blurScale } = getGlassClarityScales();
     const outerBackdropTex = this.runSeparableBlur(
       this.sceneFbo.tex,
-      frame.outerBlurCss * dpr,
+      frame.outerBlurCss * blurScale * dpr,
       'outer'
     );
 

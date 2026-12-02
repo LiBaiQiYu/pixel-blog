@@ -35,6 +35,7 @@ interface MenuLayout {
   top: number;
   width: number;
   maxHeight: number;
+  opensUpward: boolean;
 }
 
 export const ArchiveDropdown: React.FC<ArchiveDropdownProps> = ({
@@ -66,13 +67,15 @@ export const ArchiveDropdown: React.FC<ArchiveDropdownProps> = ({
     );
     let top = rect.bottom + 8;
     let maxHeight = Math.min(340, viewportHeight - top - 12);
+    let opensUpward = false;
 
     if (maxHeight < 180) {
+      opensUpward = true;
       maxHeight = Math.min(340, rect.top - 20);
       top = Math.max(12, rect.top - maxHeight - 8);
     }
 
-    setLayout({ left, top, width, maxHeight });
+    setLayout({ left, top, width, maxHeight, opensUpward });
   }, []);
 
   const openMenu = () => {
@@ -178,7 +181,7 @@ export const ArchiveDropdown: React.FC<ArchiveDropdownProps> = ({
               onAfterLeave={() => setMounted(false)}
               accentRgb={[56, 189, 248]}
               radius={20}
-              origin="top"
+              origin={layout.opensUpward ? 'bottom' : 'top'}
               opticalReveal
               shockwave
             >

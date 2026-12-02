@@ -9,6 +9,7 @@ import {
   DampedSpring,
   LiquidButtonSpring,
 } from '../lib/liquid-glass/spring';
+import { useEffectsQuality } from '../lib/effects-quality';
 
 export type LiquidAccent =
   | 'neutral'
@@ -168,6 +169,8 @@ export const LiquidGlassButton: React.FC<LiquidGlassButtonProps> = (props) => {
   } = props;
 
   const isAnchor = props.as === 'a';
+  const { capabilities } = useEffectsQuality();
+  const enableWebGL = capabilities.webglControls;
   const hostRef = useRef<HTMLElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const contentRef = useRef<HTMLSpanElement | null>(null);
@@ -178,8 +181,10 @@ export const LiquidGlassButton: React.FC<LiquidGlassButtonProps> = (props) => {
   const optsRef = useRef({ accent, active, refractPage, blurCss });
   useEffect(() => {
     optsRef.current = { accent, active, refractPage, blurCss };
-    getSharedLiquidGlass().markDirty();
-  }, [accent, active, refractPage, blurCss]);
+    if (enableWebGL) {
+      getSharedLiquidGlass().markDirty();
+    }
+  }, [accent, active, refractPage, blurCss, enableWebGL]);
 
   const setMergedRef = useCallback(
     (node: HTMLElement | null) => {
@@ -192,6 +197,13 @@ export const LiquidGlassButton: React.FC<LiquidGlassButtonProps> = (props) => {
   );
 
   useEffect(() => {
+    if (!enableWebGL) {
+      readyRef.current = false;
+      setGlReady(false);
+      if (contentRef.current) contentRef.current.style.transform = '';
+      return;
+    }
+
     const manager = getSharedLiquidGlass();
     const client: SharedGlassClient = {
       isActive: () => {
@@ -349,54 +361,68 @@ export const LiquidGlassButton: React.FC<LiquidGlassButtonProps> = (props) => {
       ro?.disconnect();
       manager.unregister(client);
     };
-  }, []);
+  }, [enableWebGL]);
 
   const pointerHandlers = {
     onPointerEnter: (e: React.PointerEvent<HTMLElement>) => {
-      springRef.current.setHovered(true);
-      getSharedLiquidGlass().wake();
+      if (enableWebGL) {
+        springRef.current.setHovered(true);
+        getSharedLiquidGlass().wake();
+      }
       (rest as { onPointerEnter?: React.PointerEventHandler<HTMLElement> }).onPointerEnter?.(e);
     },
     onPointerLeave: (e: React.PointerEvent<HTMLElement>) => {
-      springRef.current.setHovered(false);
-      springRef.current.setPressed(false);
-      getSharedLiquidGlass().wake();
+      if (enableWebGL) {
+        springRef.current.setHovered(false);
+        springRef.current.setPressed(false);
+        getSharedLiquidGlass().wake();
+      }
       (rest as { onPointerLeave?: React.PointerEventHandler<HTMLElement> }).onPointerLeave?.(e);
     },
     onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
-      const r = e.currentTarget.getBoundingClientRect();
-      const nx = (e.clientX - r.left) / Math.max(1, r.width);
-      const ny = (e.clientY - r.top) / Math.max(1, r.height);
-      springRef.current.setPressed(true, nx, ny);
-      getSharedLiquidGlass().wake();
+      if (enableWebGL) {
+        const r = e.currentTarget.getBoundingClientRect();
+        const nx = (e.clientX - r.left) / Math.max(1, r.width);
+        const ny = (e.clientY - r.top) / Math.max(1, r.height);
+        springRef.current.setPressed(true, nx, ny);
+        getSharedLiquidGlass().wake();
+      }
       (rest as { onPointerDown?: React.PointerEventHandler<HTMLElement> }).onPointerDown?.(e);
     },
     onPointerUp: (e: React.PointerEvent<HTMLElement>) => {
-      springRef.current.setPressed(false);
-      getSharedLiquidGlass().wake();
+      if (enableWebGL) {
+        springRef.current.setPressed(false);
+        getSharedLiquidGlass().wake();
+      }
       (rest as { onPointerUp?: React.PointerEventHandler<HTMLElement> }).onPointerUp?.(e);
     },
     onPointerCancel: (e: React.PointerEvent<HTMLElement>) => {
-      springRef.current.setPressed(false);
-      getSharedLiquidGlass().wake();
+      if (enableWebGL) {
+        springRef.current.setPressed(false);
+        getSharedLiquidGlass().wake();
+      }
       (rest as { onPointerCancel?: React.PointerEventHandler<HTMLElement> }).onPointerCancel?.(e);
     },
   };
 
   const hasPositionClass = /\b(fixed|absolute|sticky)\b/.test(className);
   const mergedClass = `${hasPositionClass ? '' : 'relative '}items-center justify-center ${
-    glReady ? 'navbar-gl-btn' : 'liquid-pill'
+    glReady
+      ? 'navbar-gl-btn'
+      : `lg-css-control ${active ? 'lg-css-control-active' : ''}`
   } ${className}`;
 
   const innerContent = (
     <>
-      <canvas
-        ref={canvasRef}
-        aria-hidden="true"
-        className={`pointer-events-none absolute -inset-[22px] z-0 h-[calc(100%+44px)] w-[calc(100%+44px)] transition-opacity duration-200 ${
-          glReady ? 'opacity-100' : 'opacity-0'
-        }`}
-      />
+      {enableWebGL && (
+        <canvas
+          ref={canvasRef}
+          aria-hidden="true"
+          className={`pointer-events-none absolute -inset-[22px] z-0 h-[calc(100%+44px)] w-[calc(100%+44px)] transition-opacity duration-200 ${
+            glReady ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+      )}
       <span
         ref={contentRef}
         className={`relative z-10 inline-flex items-center justify-center gap-1.5 will-change-transform ${contentClassName}`}
@@ -467,6 +493,8 @@ export function LiquidGlassTabs<T extends string>({
   tabClassName = '',
 }: LiquidGlassTabsProps<T>) {
   const navRef = useRef<HTMLDivElement | null>(null);
+  const { capabilities } = useEffectsQuality();
+  const enableWebGL = capabilities.webglControls;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const btnRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const readyRef = useRef(false);
@@ -513,8 +541,10 @@ export function LiquidGlassTabs<T extends string>({
     if (prevIdx !== activeIdx && snappedInitRef.current && !dragRef.current.active) {
       pulseTimerRef.current = 0.22;
     }
-    getSharedLiquidGlass().markDirty();
-  }, [activeIdx, accent, options]);
+    if (enableWebGL) {
+      getSharedLiquidGlass().markDirty();
+    }
+  }, [activeIdx, accent, options, enableWebGL]);
 
   const measureSlot = useCallback((idx: number) => {
     const nav = navRef.current;
@@ -531,6 +561,12 @@ export function LiquidGlassTabs<T extends string>({
   }, []);
 
   useEffect(() => {
+    if (!enableWebGL) {
+      readyRef.current = false;
+      setGlReady(false);
+      return;
+    }
+
     const manager = getSharedLiquidGlass();
     const client: SharedGlassClient = {
       isActive: () => {
@@ -807,7 +843,7 @@ export function LiquidGlassTabs<T extends string>({
       ro?.disconnect();
       manager.unregister(client);
     };
-  }, [measureSlot]);
+  }, [measureSlot, enableWebGL]);
 
   const findNearestSlotIndex = (clientX: number): number => {
     let best = activeIdx;
@@ -826,7 +862,7 @@ export function LiquidGlassTabs<T extends string>({
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0) return;
+    if (!enableWebGL || e.button !== 0) return;
     const nr = e.currentTarget.getBoundingClientRect();
     dragRef.current = {
       active: true,
@@ -841,6 +877,7 @@ export function LiquidGlassTabs<T extends string>({
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!enableWebGL) return;
     const drag = dragRef.current;
     if (!drag.active || drag.pointerId !== e.pointerId) return;
     if (!drag.moved && Math.abs(e.clientX - drag.downX) > 4) {
@@ -867,6 +904,7 @@ export function LiquidGlassTabs<T extends string>({
   };
 
   const finishDrag = (e: React.PointerEvent<HTMLDivElement>, commit: boolean) => {
+    if (!enableWebGL) return;
     const drag = dragRef.current;
     if (!drag.active || drag.pointerId !== e.pointerId) return;
     try {
@@ -906,16 +944,18 @@ export function LiquidGlassTabs<T extends string>({
       className={`relative inline-flex items-center p-1.5 rounded-full touch-none select-none ${
         glReady
           ? 'border border-transparent bg-transparent'
-          : 'border border-slate-300/60 bg-white/45 dark:border-white/10 dark:bg-slate-950/55'
+          : 'border border-slate-300/60 bg-white/75 dark:border-white/15 dark:bg-slate-900/75'
       } ${className}`}
     >
-      <canvas
-        ref={canvasRef}
-        aria-hidden="true"
-        className={`pointer-events-none absolute -inset-[20px] z-0 h-[calc(100%+40px)] w-[calc(100%+40px)] transition-opacity duration-200 ${
-          glReady ? 'opacity-100' : 'opacity-0'
-        }`}
-      />
+      {enableWebGL && (
+        <canvas
+          ref={canvasRef}
+          aria-hidden="true"
+          className={`pointer-events-none absolute -inset-[20px] z-0 h-[calc(100%+40px)] w-[calc(100%+40px)] transition-opacity duration-200 ${
+            glReady ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+      )}
       {options.map((opt, idx) => {
         const isActive = opt.id === value;
         return (
@@ -980,6 +1020,8 @@ const LiquidGlassFieldShell: React.FC<LiquidGlassFieldShellProps> = ({
   className = '',
   children,
 }) => {
+  const { capabilities } = useEffectsQuality();
+  const enableWebGL = capabilities.webglControls;
   const hostRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const focusSpringRef = useRef(new DampedSpring(0, 0.9, 520, 1e-3));
@@ -992,10 +1034,18 @@ const LiquidGlassFieldShell: React.FC<LiquidGlassFieldShellProps> = ({
     optsRef.current = { accent, focused, hovered };
     focusSpringRef.current.target = focused ? 1 : 0;
     hoverSpringRef.current.target = hovered ? 1 : 0;
-    getSharedLiquidGlass().wake();
-  }, [accent, focused, hovered]);
+    if (enableWebGL) {
+      getSharedLiquidGlass().wake();
+    }
+  }, [accent, focused, hovered, enableWebGL]);
 
   useEffect(() => {
+    if (!enableWebGL) {
+      readyRef.current = false;
+      setGlReady(false);
+      return;
+    }
+
     const manager = getSharedLiquidGlass();
     const client: SharedGlassClient = {
       isActive: () => {
@@ -1113,7 +1163,7 @@ const LiquidGlassFieldShell: React.FC<LiquidGlassFieldShellProps> = ({
       ro?.disconnect();
       manager.unregister(client);
     };
-  }, []);
+  }, [enableWebGL]);
 
   return (
     <div
@@ -1121,16 +1171,18 @@ const LiquidGlassFieldShell: React.FC<LiquidGlassFieldShellProps> = ({
       className={`relative flex items-center ${
         glReady
           ? 'border border-transparent bg-transparent'
-          : 'border border-slate-300/70 bg-white/55 dark:border-white/15 dark:bg-slate-900/60'
+          : 'border border-slate-300/70 bg-white/80 dark:border-white/15 dark:bg-slate-900/75'
       } ${className}`}
     >
-      <canvas
-        ref={canvasRef}
-        aria-hidden="true"
-        className={`pointer-events-none absolute -inset-[18px] z-0 h-[calc(100%+36px)] w-[calc(100%+36px)] transition-opacity duration-200 ${
-          glReady ? 'opacity-100' : 'opacity-0'
-        }`}
-      />
+      {enableWebGL && (
+        <canvas
+          ref={canvasRef}
+          aria-hidden="true"
+          className={`pointer-events-none absolute -inset-[18px] z-0 h-[calc(100%+36px)] w-[calc(100%+36px)] transition-opacity duration-200 ${
+            glReady ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+      )}
       {children}
     </div>
   );
@@ -1267,12 +1319,20 @@ export const LiquidGlassBar: React.FC<LiquidGlassBarProps> = ({
   className = '',
   children,
 }) => {
+  const { capabilities } = useEffectsQuality();
+  const enableWebGL = capabilities.webglControls;
   const hostRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const readyRef = useRef(false);
   const [glReady, setGlReady] = useState(false);
 
   useEffect(() => {
+    if (!enableWebGL) {
+      readyRef.current = false;
+      setGlReady(false);
+      return;
+    }
+
     const manager = getSharedLiquidGlass();
     const client: SharedGlassClient = {
       isActive: () => {
@@ -1373,7 +1433,7 @@ export const LiquidGlassBar: React.FC<LiquidGlassBarProps> = ({
       ro?.disconnect();
       manager.unregister(client);
     };
-  }, []);
+  }, [enableWebGL]);
 
   return (
     <div
@@ -1382,13 +1442,15 @@ export const LiquidGlassBar: React.FC<LiquidGlassBarProps> = ({
         glReady ? 'navbar-gl-shell' : 'liquid-glass-strong'
       } ${className}`}
     >
-      <canvas
-        ref={canvasRef}
-        aria-hidden="true"
-        className={`pointer-events-none absolute -inset-[28px] z-0 h-[calc(100%+56px)] w-[calc(100%+56px)] transition-opacity duration-200 ${
-          glReady ? 'opacity-100' : 'opacity-0'
-        }`}
-      />
+      {enableWebGL && (
+        <canvas
+          ref={canvasRef}
+          aria-hidden="true"
+          className={`pointer-events-none absolute -inset-[28px] z-0 h-[calc(100%+56px)] w-[calc(100%+56px)] transition-opacity duration-200 ${
+            glReady ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+      )}
       <div className="relative z-10 flex w-full items-center justify-between gap-2">
         {children}
       </div>
