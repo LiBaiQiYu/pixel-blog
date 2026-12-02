@@ -198,9 +198,14 @@ export class ScrollBackdropProxy {
       r.right > bandLeft &&
       r.left < bandRight;
 
-    // 1) Draw card shells, badges, pills, inputs & code blocks with backgrounds/borders
+    const isLightweight =
+      window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768;
+
+    // 1) Draw card shells (on mobile, skip hundreds of tiny buttons/links/spans to keep capture <1ms)
     const surfaces = mainEl.querySelectorAll<HTMLElement>(
-      '.liquid-glass, .liquid-glass-strong, .liquid-pill, article, pre, input, button, a, span[class*="bg-"], div[class*="bg-"]'
+      isLightweight
+        ? '.tg-surface, .liquid-glass, .liquid-glass-strong, article, pre'
+        : '.tg-surface, .liquid-glass, .liquid-glass-strong, .liquid-pill, article, pre, input, button, a, span[class*="bg-"], div[class*="bg-"]'
     );
     for (let i = 0; i < surfaces.length; i++) {
       const el = surfaces[i];
@@ -212,7 +217,14 @@ export class ScrollBackdropProxy {
         continue;
       }
 
-      const bg = style.backgroundColor;
+      const isTgCard = el.classList.contains('tg-surface');
+      const rawBg = style.backgroundColor;
+      const bg =
+        !isNonTransparentColor(rawBg) && isTgCard
+          ? isDark
+            ? 'rgba(11, 20, 38, 0.72)'
+            : 'rgba(244, 249, 255, 0.74)'
+          : rawBg;
       const border = style.borderColor;
       const borderW = parseFloat(style.borderTopWidth) || 0;
       const hasBg = isNonTransparentColor(bg);
@@ -317,31 +329,33 @@ export class ScrollBackdropProxy {
       drawn = true;
     }
 
-    // 4) Softly hint large headings only (avoid sharp body/tag text colliding with Navbar labels)
-    const headings = mainEl.querySelectorAll<HTMLElement>('h1, h2, h3');
-    for (let i = 0; i < headings.length; i++) {
-      const el = headings[i];
-      const r = el.getBoundingClientRect();
-      if (!intersects(r)) continue;
-      const style = window.getComputedStyle(el);
-      if (style.visibility === 'hidden' || parseFloat(style.opacity) < 0.05) {
-        continue;
+    // 4) Softly hint large headings on desktop only (skip font layout/fillText on mobile for <1ms capture)
+    if (!isLightweight) {
+      const headings = mainEl.querySelectorAll<HTMLElement>('h1, h2, h3');
+      for (let i = 0; i < headings.length; i++) {
+        const el = headings[i];
+        const r = el.getBoundingClientRect();
+        if (!intersects(r)) continue;
+        const style = window.getComputedStyle(el);
+        if (style.visibility === 'hidden' || parseFloat(style.opacity) < 0.05) {
+          continue;
+        }
+        const text = el.textContent?.trim();
+        if (!text) continue;
+        const fontSize = parseFloat(style.fontSize) || 16;
+        ctx.save();
+        ctx.globalAlpha = 0.32;
+        ctx.font = `${style.fontWeight} ${fontSize}px ${style.fontFamily}`;
+        ctx.fillStyle = style.color;
+        ctx.textBaseline = 'top';
+        ctx.textAlign = 'left';
+        ctx.beginPath();
+        ctx.rect(r.left - bandLeft, r.top - bandTop, r.width, r.height);
+        ctx.clip();
+        ctx.fillText(text, r.left - bandLeft, r.top - bandTop);
+        ctx.restore();
+        drawn = true;
       }
-      const text = el.textContent?.trim();
-      if (!text) continue;
-      const fontSize = parseFloat(style.fontSize) || 16;
-      ctx.save();
-      ctx.globalAlpha = 0.32;
-      ctx.font = `${style.fontWeight} ${fontSize}px ${style.fontFamily}`;
-      ctx.fillStyle = style.color;
-      ctx.textBaseline = 'top';
-      ctx.textAlign = 'left';
-      ctx.beginPath();
-      ctx.rect(r.left - bandLeft, r.top - bandTop, r.width, r.height);
-      ctx.clip();
-      ctx.fillText(text, r.left - bandLeft, r.top - bandTop);
-      ctx.restore();
-      drawn = true;
     }
 
     ctx.restore();

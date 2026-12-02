@@ -324,7 +324,6 @@ export const Navbar: React.FC<NavbarProps> = ({
     let lastTime = performance.now();
     let lastRenderAt = 0;
     let lastWeatherUploadAt = 0;
-    let lastScrollCaptureAt = 0;
     let weatherCanvasEl: HTMLCanvasElement | null = null;
     let firstFrameRendered = false;
 
@@ -427,17 +426,10 @@ export const Navbar: React.FC<NavbarProps> = ({
         weatherCanvasEl = null;
       }
 
-      // Refresh scrolled <main> DOM strip proxy only when dirty (~60fps smooth scroll refraction on mobile)
+      // Refresh scrolled <main> DOM strip proxy immediately whenever dirty (0ms lag on scroll)
       let scrollProxyUploaded = false;
-      const scrollMinInterval = isMobileDevice ? 16 : 0;
-      if (
-        scrollDirtyRef.current &&
-        (scrollMinInterval === 0 ||
-          now - lastScrollCaptureAt >= scrollMinInterval ||
-          !firstFrameRendered)
-      ) {
+      if (scrollDirtyRef.current) {
         scrollDirtyRef.current = false;
-        lastScrollCaptureAt = now;
         const bandRect = new DOMRect(bandLeft, bandTop, bandWidth, bandHeight);
         proxy.capture(bandRect, st.isDark);
         scrollProxyUploaded = true;
@@ -797,9 +789,16 @@ export const Navbar: React.FC<NavbarProps> = ({
     };
 
     const wakeLoop = () => {
-      if (disposed || rafId) return;
-      lastTime = performance.now();
-      rafId = requestAnimationFrame(tick);
+      if (disposed) return;
+      const now = performance.now();
+      // If loop was idling in low-FPS weather mode, reset timers so first touch/scroll frame is instant
+      if (now - lastTime > 36) {
+        lastTime = now;
+      }
+      lastRenderAt = 0;
+      if (!rafId) {
+        rafId = requestAnimationFrame(tick);
+      }
     };
     wakeLoopRef.current = wakeLoop;
 
