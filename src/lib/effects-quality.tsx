@@ -35,6 +35,12 @@ export interface CustomEffectsConfig {
   glassBgTransparency: number;
 }
 
+export interface MobileVisualConfig {
+  webglGlassClarity: number;
+  backdropBlurPx: number;
+  glassBgTransparency: number;
+}
+
 export interface EffectsCapabilities {
   /** WebGL2 refractive liquid glass on Navbar */
   webglNavbar: boolean;
@@ -90,6 +96,12 @@ export const DEFAULT_CUSTOM_CONFIG: CustomEffectsConfig = {
   glassBgTransparency: 30,
 };
 
+export const DEFAULT_MOBILE_VISUAL_CONFIG: MobileVisualConfig = {
+  webglGlassClarity: 50,
+  backdropBlurPx: 0,
+  glassBgTransparency: 9,
+};
+
 function clampInt(val: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, Math.round(val)));
 }
@@ -139,6 +151,7 @@ export const EFFECTS_MODE_META: Record<
 
 const STORAGE_PREF_KEY = 'pixel-blog-effects-quality';
 const STORAGE_CUSTOM_KEY = 'pixel-blog-effects-custom';
+const STORAGE_MOBILE_VISUAL_KEY = 'pixel-blog-effects-mobile-visual';
 
 function sanitizeCustomConfig(raw: unknown): CustomEffectsConfig {
   if (!raw || typeof raw !== 'object') return DEFAULT_CUSTOM_CONFIG;
@@ -151,7 +164,10 @@ function sanitizeCustomConfig(raw: unknown): CustomEffectsConfig {
       : DEFAULT_CUSTOM_CONFIG.cardWebGL;
 
   let backdropBlurPx = DEFAULT_CUSTOM_CONFIG.backdropBlurPx;
-  if (typeof obj.backdropBlurPx === 'number' && Number.isFinite(obj.backdropBlurPx)) {
+  if (
+    typeof obj.backdropBlurPx === 'number' &&
+    Number.isFinite(obj.backdropBlurPx)
+  ) {
     backdropBlurPx = clampInt(obj.backdropBlurPx, 0, 24);
   } else if (obj.backdropBlur === 'off') {
     backdropBlurPx = 0;
@@ -197,6 +213,36 @@ function sanitizeCustomConfig(raw: unknown): CustomEffectsConfig {
   };
 }
 
+function sanitizeMobileVisualConfig(raw: unknown): MobileVisualConfig {
+  if (!raw || typeof raw !== 'object') return DEFAULT_MOBILE_VISUAL_CONFIG;
+  const obj = raw as Record<string, unknown>;
+  return {
+    webglGlassClarity:
+      typeof obj.webglGlassClarity === 'number' &&
+      Number.isFinite(obj.webglGlassClarity)
+        ? clampInt(obj.webglGlassClarity, 0, 100)
+        : DEFAULT_MOBILE_VISUAL_CONFIG.webglGlassClarity,
+    backdropBlurPx:
+      typeof obj.backdropBlurPx === 'number' &&
+      Number.isFinite(obj.backdropBlurPx)
+        ? clampInt(obj.backdropBlurPx, 0, 24)
+        : DEFAULT_MOBILE_VISUAL_CONFIG.backdropBlurPx,
+    glassBgTransparency:
+      typeof obj.glassBgTransparency === 'number' &&
+      Number.isFinite(obj.glassBgTransparency)
+        ? clampInt(obj.glassBgTransparency, 0, 100)
+        : DEFAULT_MOBILE_VISUAL_CONFIG.glassBgTransparency,
+  };
+}
+
+export function detectMobileDevice(): boolean {
+  if (typeof window === 'undefined') return false;
+  const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
+  const smallViewport = window.innerWidth < 768;
+  const mobileUa = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  return coarsePointer || smallViewport || mobileUa;
+}
+
 export function detectAutoEffectsTier(): EffectsPresetTier {
   if (typeof window === 'undefined') return 'low';
 
@@ -213,16 +259,12 @@ export function detectAutoEffectsTier(): EffectsPresetTier {
     return 'low';
   }
 
-  const cores = nav.hardwareConcurrency ?? 4;
-  const memory = nav.deviceMemory;
-  const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
-  const smallViewport = window.innerWidth < 768;
-  const mobileUa = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-
-  if (coarsePointer || smallViewport || mobileUa) {
+  if (detectMobileDevice()) {
     return 'low';
   }
 
+  const cores = nav.hardwareConcurrency ?? 4;
+  const memory = nav.deviceMemory;
   if (cores <= 2 || (memory !== undefined && memory <= 2)) {
     return 'low';
   }
@@ -231,28 +273,36 @@ export function detectAutoEffectsTier(): EffectsPresetTier {
 }
 
 interface EffectsQualityContextValue {
+  isMobile: boolean;
   preference: EffectsPreference;
   tier: EffectsResolvedMode;
   autoTier: EffectsPresetTier;
   customConfig: CustomEffectsConfig;
+  mobileVisualConfig: MobileVisualConfig;
   capabilities: EffectsCapabilities;
   setPreference: (next: EffectsPreference) => void;
   updateCustomConfig: (patch: Partial<CustomEffectsConfig>) => void;
+  updateMobileVisualConfig: (patch: Partial<MobileVisualConfig>) => void;
   resetCustomConfig: () => void;
+  resetMobileVisualConfig: () => void;
   /** True when FPS watchdog detected sustained low FPS in high tier */
   lowFpsSuggested: boolean;
   dismissLowFpsSuggestion: () => void;
 }
 
 const DEFAULT_CONTEXT: EffectsQualityContextValue = {
+  isMobile: false,
   preference: 'auto',
   tier: 'low',
   autoTier: 'low',
   customConfig: DEFAULT_CUSTOM_CONFIG,
+  mobileVisualConfig: DEFAULT_MOBILE_VISUAL_CONFIG,
   capabilities: configToCapabilities(PRESET_CONFIGS.low),
   setPreference: () => {},
   updateCustomConfig: () => {},
+  updateMobileVisualConfig: () => {},
   resetCustomConfig: () => {},
+  resetMobileVisualConfig: () => {},
   lowFpsSuggested: false,
   dismissLowFpsSuggestion: () => {},
 };
@@ -263,18 +313,24 @@ const EffectsQualityContext =
 export const EffectsQualityProvider: React.FC<{
   children: React.ReactNode;
 }> = ({ children }) => {
+  const [isMobile, setIsMobile] = useState(false);
   const [preference, setPreferenceState] = useState<EffectsPreference>('auto');
-  // Default to 'low' during SSR / initial boot so mobile never allocates WebGL contexts before detection
+  // Default to 'low' during SSR / initial boot so mobile never allocates heavy card/control WebGL contexts
   const [autoTier, setAutoTier] = useState<EffectsPresetTier>('low');
   const [customConfig, setCustomConfig] = useState<CustomEffectsConfig>(
     DEFAULT_CUSTOM_CONFIG
   );
+  const [mobileVisualConfig, setMobileVisualConfig] =
+    useState<MobileVisualConfig>(DEFAULT_MOBILE_VISUAL_CONFIG);
   const [lowFpsSuggested, setLowFpsSuggested] = useState(false);
   const [watchdogDismissed, setWatchdogDismissed] = useState(false);
 
   useEffect(() => {
-    const detected = detectAutoEffectsTier();
-    setAutoTier(detected);
+    const syncEnv = () => {
+      setIsMobile(detectMobileDevice());
+      setAutoTier(detectAutoEffectsTier());
+    };
+    syncEnv();
 
     try {
       const saved = window.localStorage.getItem(STORAGE_PREF_KEY);
@@ -293,44 +349,70 @@ export const EffectsQualityProvider: React.FC<{
       const savedCustom = window.localStorage.getItem(STORAGE_CUSTOM_KEY);
       if (savedCustom) {
         setCustomConfig(sanitizeCustomConfig(JSON.parse(savedCustom)));
-      } else if (detected === 'low') {
-        // On mobile/low-end devices with no saved custom config yet, start custom mode from
-        // the clean low baseline so tapping "自定义" never boots all WebGL contexts at once.
-        setCustomConfig(PRESET_CONFIGS.low);
+      }
+
+      const savedMobile = window.localStorage.getItem(
+        STORAGE_MOBILE_VISUAL_KEY
+      );
+      if (savedMobile) {
+        setMobileVisualConfig(
+          sanitizeMobileVisualConfig(JSON.parse(savedMobile))
+        );
       }
     } catch {
       // ignore storage restrictions
     }
 
-    const updateAuto = () => {
-      setAutoTier(detectAutoEffectsTier());
-    };
-
     const reducedMotionMq = window.matchMedia(
       '(prefers-reduced-motion: reduce)'
     );
     const pointerMq = window.matchMedia('(pointer: coarse)');
-    reducedMotionMq.addEventListener?.('change', updateAuto);
-    pointerMq.addEventListener?.('change', updateAuto);
+    const viewportMq = window.matchMedia('(max-width: 767px)');
+    reducedMotionMq.addEventListener?.('change', syncEnv);
+    pointerMq.addEventListener?.('change', syncEnv);
+    viewportMq.addEventListener?.('change', syncEnv);
 
     return () => {
-      reducedMotionMq.removeEventListener?.('change', updateAuto);
-      pointerMq.removeEventListener?.('change', updateAuto);
+      reducedMotionMq.removeEventListener?.('change', syncEnv);
+      pointerMq.removeEventListener?.('change', syncEnv);
+      viewportMq.removeEventListener?.('change', syncEnv);
     };
   }, []);
 
-  const tier: EffectsResolvedMode =
-    preference === 'auto' ? autoTier : preference;
+  const tier: EffectsResolvedMode = isMobile
+    ? 'low'
+    : preference === 'auto'
+      ? autoTier
+      : preference;
 
-  const activeConfig: CustomEffectsConfig = useMemo(() => {
-    if (tier === 'custom') return customConfig;
-    return PRESET_CONFIGS[tier];
-  }, [tier, customConfig]);
+  const capabilities = useMemo<EffectsCapabilities>(() => {
+    // Mobile guardrail: stay on low/fast baseline for cards & controls, keep ONLY Navbar WebGL2,
+    // and let the user safely adjust clarity, backdrop blur, and glass transparency.
+    if (isMobile) {
+      const reducedMotion =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      return {
+        webglNavbar: !reducedMotion,
+        webglControls: false,
+        webglGlassClarity: clampInt(mobileVisualConfig.webglGlassClarity, 0, 100),
+        cardWebGL: false,
+        cardSvgRefraction: false,
+        cardShockwave: false,
+        cardFpsCap: 0,
+        backdropBlurPx: clampInt(mobileVisualConfig.backdropBlurPx, 0, 24),
+        glassBgTransparency: clampInt(
+          mobileVisualConfig.glassBgTransparency,
+          0,
+          100
+        ),
+      };
+    }
 
-  const capabilities = useMemo(
-    () => configToCapabilities(activeConfig),
-    [activeConfig]
-  );
+    const activeConfig =
+      tier === 'custom' ? customConfig : PRESET_CONFIGS[tier];
+    return configToCapabilities(activeConfig);
+  }, [isMobile, tier, customConfig, mobileVisualConfig]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -339,6 +421,7 @@ export const EffectsQualityProvider: React.FC<{
       Math.min(1, 1 - capabilities.glassBgTransparency / 100)
     );
     root.setAttribute('data-effects', tier);
+    root.setAttribute('data-effects-mobile', isMobile ? 'true' : 'false');
     root.setAttribute(
       'data-glass-blur',
       capabilities.backdropBlurPx > 0 ? 'on' : 'off'
@@ -355,6 +438,7 @@ export const EffectsQualityProvider: React.FC<{
     );
     setWebGLGlassClarity(capabilities.webglGlassClarity);
   }, [
+    isMobile,
     tier,
     capabilities.backdropBlurPx,
     capabilities.glassBgTransparency,
@@ -393,28 +477,56 @@ export const EffectsQualityProvider: React.FC<{
     []
   );
 
+  const updateMobileVisualConfig = useCallback(
+    (patch: Partial<MobileVisualConfig>) => {
+      setMobileVisualConfig((prev) => {
+        const next = sanitizeMobileVisualConfig({ ...prev, ...patch });
+        try {
+          window.localStorage.setItem(
+            STORAGE_MOBILE_VISUAL_KEY,
+            JSON.stringify(next)
+          );
+        } catch {
+          // ignore storage restrictions
+        }
+        return next;
+      });
+    },
+    []
+  );
+
   const resetCustomConfig = useCallback(() => {
-    const baseline =
-      autoTier === 'low' ? PRESET_CONFIGS.low : DEFAULT_CUSTOM_CONFIG;
-    setCustomConfig(baseline);
+    setCustomConfig(DEFAULT_CUSTOM_CONFIG);
     try {
       window.localStorage.setItem(
         STORAGE_CUSTOM_KEY,
-        JSON.stringify(baseline)
+        JSON.stringify(DEFAULT_CUSTOM_CONFIG)
       );
     } catch {
       // ignore storage restrictions
     }
-  }, [autoTier]);
+  }, []);
+
+  const resetMobileVisualConfig = useCallback(() => {
+    setMobileVisualConfig(DEFAULT_MOBILE_VISUAL_CONFIG);
+    try {
+      window.localStorage.setItem(
+        STORAGE_MOBILE_VISUAL_KEY,
+        JSON.stringify(DEFAULT_MOBILE_VISUAL_CONFIG)
+      );
+    } catch {
+      // ignore storage restrictions
+    }
+  }, []);
 
   const dismissLowFpsSuggestion = useCallback(() => {
     setLowFpsSuggested(false);
     setWatchdogDismissed(true);
   }, []);
 
-  // Lightweight FPS watchdog: only active in 'high' tier to suggest downgrading if device struggles
+  // Lightweight FPS watchdog: only active in desktop 'high' tier to suggest downgrading if device struggles
   useEffect(() => {
-    if (tier !== 'high' || watchdogDismissed) {
+    if (isMobile || tier !== 'high' || watchdogDismissed) {
       setLowFpsSuggested(false);
       return;
     }
@@ -466,30 +578,38 @@ export const EffectsQualityProvider: React.FC<{
       window.clearTimeout(startTimer);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
-  }, [tier, watchdogDismissed]);
+  }, [isMobile, tier, watchdogDismissed]);
 
   const value = useMemo<EffectsQualityContextValue>(
     () => ({
+      isMobile,
       preference,
       tier,
       autoTier,
       customConfig,
+      mobileVisualConfig,
       capabilities,
       setPreference,
       updateCustomConfig,
+      updateMobileVisualConfig,
       resetCustomConfig,
+      resetMobileVisualConfig,
       lowFpsSuggested,
       dismissLowFpsSuggestion,
     }),
     [
+      isMobile,
       preference,
       tier,
       autoTier,
       customConfig,
+      mobileVisualConfig,
       capabilities,
       setPreference,
       updateCustomConfig,
+      updateMobileVisualConfig,
       resetCustomConfig,
+      resetMobileVisualConfig,
       lowFpsSuggested,
       dismissLowFpsSuggestion,
     ]

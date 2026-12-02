@@ -138,14 +138,18 @@ export const Navbar: React.FC<NavbarProps> = ({
   );
 
   const {
+    isMobile: isMobileEffects,
     preference: effectsPreference,
     tier: effectsTier,
     autoTier: effectsAutoTier,
     customConfig,
+    mobileVisualConfig,
     capabilities: effectsCapabilities,
     setPreference: setEffectsPreference,
     updateCustomConfig,
+    updateMobileVisualConfig,
     resetCustomConfig,
+    resetMobileVisualConfig,
   } = useEffectsQuality();
   const enableNavbarWebGL = effectsCapabilities.webglNavbar;
   const [effectsMenuOpen, setEffectsMenuOpen] = useState(false);
@@ -408,9 +412,9 @@ export const Navbar: React.FC<NavbarProps> = ({
         refreshStyleCache(shellRef.current, shellRect.height, visibleNav);
       }
 
-      // Cap mobile DPR at 1.5 (vs 2.5 on iPhone 3x Retina) -> 2.78x less GPU fill-rate & heat
+      // Cap mobile DPR at 1.75 (sharp on 3x Retina while ~2x less fill-rate than 2.5)
       const dpr = isMobileDevice
-        ? Math.min(window.devicePixelRatio || 1, 1.5)
+        ? Math.min(window.devicePixelRatio || 1, 1.75)
         : Math.min(window.devicePixelRatio || 1, 2.25);
       const bandLeft = shellRect.left - CANVAS_PAD_CSS;
       const bandTop = shellRect.top - CANVAS_PAD_CSS;
@@ -785,9 +789,9 @@ export const Navbar: React.FC<NavbarProps> = ({
 
       const active = hasActiveInteraction(now);
       // When completely idle (only slowly drifting weather behind the bar), throttle WebGL2
-      // redraws to ~12fps on mobile and ~20fps on desktop to prevent iOS thermal throttling.
+      // redraws to ~24fps on mobile and ~20fps on desktop to balance smoothness & thermals.
       // During active scroll/touch/drag, run at full refresh rate for silky refraction.
-      const minInterval = active ? 0 : isMobileDevice ? 85 : 50;
+      const minInterval = active ? 0 : isMobileDevice ? 42 : 50;
 
       if (!firstFrameRendered || minInterval === 0 || now - lastRenderAt >= minInterval) {
         renderFrame(now);
@@ -823,13 +827,13 @@ export const Navbar: React.FC<NavbarProps> = ({
     if (mobileNavRef.current) ro.observe(mobileNavRef.current);
 
     const onScroll = () => {
-      scrollActiveUntil = performance.now() + 280;
+      scrollActiveUntil = performance.now() + 320;
       scrollDirtyRef.current = true;
       wakeLoop();
     };
 
-    const onTouchMove = () => {
-      scrollActiveUntil = performance.now() + 280;
+    const onTouchActivity = () => {
+      scrollActiveUntil = performance.now() + 320;
       wakeLoop();
     };
 
@@ -874,11 +878,25 @@ export const Navbar: React.FC<NavbarProps> = ({
       }
     };
 
+    const onMediaLoad = (e: Event) => {
+      if (e.target instanceof HTMLImageElement && window.scrollY > 1) {
+        scrollDirtyRef.current = true;
+        wakeLoop();
+      }
+    };
+
+    proxy.setOnAssetReady(() => {
+      scrollDirtyRef.current = true;
+      wakeLoop();
+    });
+
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('touchmove', onTouchMove, { passive: true });
+    window.addEventListener('touchstart', onTouchActivity, { passive: true });
+    window.addEventListener('touchmove', onTouchActivity, { passive: true });
     window.addEventListener('resize', onResize, { passive: true });
     window.addEventListener('pointermove', onPointerMoveWindow, { passive: true });
     document.addEventListener('visibilitychange', onVisibilityChange);
+    document.addEventListener('load', onMediaLoad, true);
     canvas.addEventListener('webglcontextlost', onContextLost);
     canvas.addEventListener('webglcontextrestored', onContextRestored);
     const unsubClarity = subscribeWebGLGlassClarity(() => {
@@ -903,11 +921,14 @@ export const Navbar: React.FC<NavbarProps> = ({
       if (rafId) cancelAnimationFrame(rafId);
       ro.disconnect();
       unsubClarity();
+      proxy.dispose();
       window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchstart', onTouchActivity);
+      window.removeEventListener('touchmove', onTouchActivity);
       window.removeEventListener('resize', onResize);
       window.removeEventListener('pointermove', onPointerMoveWindow);
       document.removeEventListener('visibilitychange', onVisibilityChange);
+      document.removeEventListener('load', onMediaLoad, true);
       canvas.removeEventListener('webglcontextlost', onContextLost);
       canvas.removeEventListener('webglcontextrestored', onContextRestored);
       engine?.dispose();
@@ -1338,17 +1359,23 @@ export const Navbar: React.FC<NavbarProps> = ({
                 aria-expanded={effectsMenuOpen}
                 aria-haspopup="menu"
                 className={`${actionBaseClass} h-8 w-8 sm:h-9 sm:w-9 ${
-                  effectsTier === 'high'
+                  isMobileEffects
                     ? 'text-sky-600 dark:text-cyan-300'
-                    : effectsTier === 'custom'
-                      ? 'text-violet-600 dark:text-violet-300'
-                      : 'text-emerald-600 dark:text-emerald-300'
+                    : effectsTier === 'high'
+                      ? 'text-sky-600 dark:text-cyan-300'
+                      : effectsTier === 'custom'
+                        ? 'text-violet-600 dark:text-violet-300'
+                        : 'text-emerald-600 dark:text-emerald-300'
                 }`}
-                title={`特效档位：${
-                  effectsPreference === 'auto'
-                    ? `自动（${EFFECTS_MODE_META[effectsTier].shortLabel}）`
-                    : EFFECTS_MODE_META[effectsTier].label
-                }`}
+                title={
+                  isMobileEffects
+                    ? '移动端视觉设置（通透度 / 模糊 / 透明度）'
+                    : `特效档位：${
+                        effectsPreference === 'auto'
+                          ? `自动（${EFFECTS_MODE_META[effectsTier].shortLabel}）`
+                          : EFFECTS_MODE_META[effectsTier].label
+                      }`
+                }
                 aria-label="切换页面特效档位"
               >
                 <span
@@ -1357,7 +1384,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                   }}
                   className="flex items-center justify-center will-change-transform"
                 >
-                  {effectsTier === 'high' ? (
+                  {isMobileEffects ? (
+                    <SlidersHorizontal className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                  ) : effectsTier === 'high' ? (
                     <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                   ) : effectsTier === 'custom' ? (
                     <SlidersHorizontal className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -1383,6 +1412,146 @@ export const Navbar: React.FC<NavbarProps> = ({
                     }}
                     className="fixed z-[95] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200/85 dark:border-white/15 bg-white/95 dark:bg-slate-900/95 p-2.5 shadow-2xl backdrop-blur-md space-y-1.5"
                   >
+                    {isMobileEffects ? (
+                      <>
+                        <div className="flex items-center justify-between px-1.5 py-1 border-b border-slate-200/70 dark:border-white/10">
+                          <span className="text-[11px] font-mono font-bold text-slate-700 dark:text-slate-200">
+                            移动端视觉设置
+                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-emerald-500/12 text-emerald-700 dark:text-emerald-300">
+                              极速 · 导航栏玻璃
+                            </span>
+                            <button
+                              type="button"
+                              onClick={resetMobileVisualConfig}
+                              className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[10px] font-mono text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-slate-200 transition-colors"
+                              title="恢复移动端默认视觉设置"
+                            >
+                              <RotateCcw className="w-2.5 h-2.5" />
+                              <span>重置</span>
+                            </button>
+                          </div>
+                        </div>
+
+                        <p className="px-1.5 text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">
+                          移动端默认极速模式，仅保留导航栏 WebGL2 液态玻璃，已禁用卡片/控件 WebGL 与 SVG 滤镜以保障流畅不发热。
+                        </p>
+
+                        <div className="rounded-xl border border-sky-400/20 bg-slate-50/80 dark:bg-slate-950/60 p-2.5 space-y-3">
+                          {/* Mobile Slider 1: WebGL2 Navbar Clarity */}
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="min-w-0">
+                                <div className="text-[11px] font-medium text-slate-800 dark:text-slate-100">
+                                  导航栏 WebGL2 通透度
+                                </div>
+                                <div className="text-[9px] text-slate-500 dark:text-slate-400">
+                                  调节顶栏液态玻璃雾面透明度与清澈感
+                                </div>
+                              </div>
+                              <span className="shrink-0 rounded-md bg-sky-500/12 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-sky-700 dark:text-cyan-300">
+                                {mobileVisualConfig.webglGlassClarity}%
+                              </span>
+                            </div>
+                            <input
+                              type="range"
+                              min={0}
+                              max={100}
+                              step={1}
+                              aria-label="WebGL2 玻璃通透度"
+                              value={mobileVisualConfig.webglGlassClarity}
+                              onChange={(e) =>
+                                updateMobileVisualConfig({
+                                  webglGlassClarity: Number(e.target.value),
+                                })
+                              }
+                              className="effects-range-slider w-full"
+                            />
+                            <div className="flex items-center justify-between font-mono text-[9px] text-slate-400 dark:text-slate-500">
+                              <span>磨砂厚实</span>
+                              <span>默认 50%</span>
+                              <span>清澈水晶</span>
+                            </div>
+                          </div>
+
+                          {/* Mobile Slider 2: Glass Backdrop Blur */}
+                          <div className="space-y-1.5 pt-2 border-t border-slate-200/60 dark:border-white/10">
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="min-w-0">
+                                <div className="text-[11px] font-medium text-slate-800 dark:text-slate-100">
+                                  玻璃背景模糊度
+                                </div>
+                                <div className="text-[9px] text-slate-500 dark:text-slate-400">
+                                  卡片与弹窗磨砂半径（默认关闭最省电）
+                                </div>
+                              </div>
+                              <span className="shrink-0 rounded-md bg-violet-500/12 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-violet-700 dark:text-violet-300">
+                                {mobileVisualConfig.backdropBlurPx === 0
+                                  ? '关闭'
+                                  : `${mobileVisualConfig.backdropBlurPx}px`}
+                              </span>
+                            </div>
+                            <input
+                              type="range"
+                              min={0}
+                              max={24}
+                              step={1}
+                              aria-label="玻璃背景模糊度"
+                              value={mobileVisualConfig.backdropBlurPx}
+                              onChange={(e) =>
+                                updateMobileVisualConfig({
+                                  backdropBlurPx: Number(e.target.value),
+                                })
+                              }
+                              className="effects-range-slider w-full"
+                            />
+                            <div className="flex items-center justify-between font-mono text-[9px] text-slate-400 dark:text-slate-500">
+                              <span>关闭 0px</span>
+                              <span>12px</span>
+                              <span>24px</span>
+                            </div>
+                          </div>
+
+                          {/* Mobile Slider 3: Glass Background Transparency */}
+                          <div className="space-y-1.5 pt-2 border-t border-slate-200/60 dark:border-white/10">
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="min-w-0">
+                                <div className="text-[11px] font-medium text-slate-800 dark:text-slate-100">
+                                  玻璃背景透明度
+                                </div>
+                                <div className="text-[9px] text-slate-500 dark:text-slate-400">
+                                  调节卡片与弹窗玻璃底色的透明程度
+                                </div>
+                              </div>
+                              <span className="shrink-0 rounded-md bg-emerald-500/12 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                                {mobileVisualConfig.glassBgTransparency}%
+                              </span>
+                            </div>
+                            <input
+                              type="range"
+                              min={0}
+                              max={100}
+                              step={1}
+                              aria-label="玻璃背景透明度"
+                              value={mobileVisualConfig.glassBgTransparency}
+                              onChange={(e) =>
+                                updateMobileVisualConfig({
+                                  glassBgTransparency: Number(e.target.value),
+                                })
+                              }
+                              className="effects-range-slider w-full"
+                            />
+                            <div className="flex items-center justify-between font-mono text-[9px] text-slate-400 dark:text-slate-500">
+                              <span>不透明 0%</span>
+                              <span>默认 9%</span>
+                              <span>全透明 100%</span>
+                            </div>
+                          </div>
+                        </div>
+                      </>
+                    ) : (
+                      <>
                     <div className="flex items-center justify-between px-2 py-1 border-b border-slate-200/70 dark:border-white/10">
                       <span className="text-[11px] font-mono font-bold text-slate-700 dark:text-slate-200">
                         WebGL / 液态玻璃档位
@@ -1805,6 +1974,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                           </div>
                         </div>
                       </div>
+                    )}
+                      </>
                     )}
                   </div>,
                   document.body

@@ -148,6 +148,83 @@ function createRandomShardBurst(x: number, y: number): ClickBurst {
   };
 }
 
+const TEXT_CARET_INPUT_TYPES = new Set([
+  'text',
+  'search',
+  'url',
+  'tel',
+  'password',
+  'email',
+  'number',
+]);
+
+const DEFAULT_RANGE_THUMB_PX = 14;
+const RANGE_BURST_MIN_INTERVAL_MS = 75;
+
+// Compute the exact viewport (x, y) coordinates of an <input type="range"> thumb center
+function getRangeThumbViewportCoords(
+  el: HTMLInputElement
+): { x: number; y: number } {
+  const rect = el.getBoundingClientRect();
+  const style = window.getComputedStyle(el);
+
+  const parsedMin = el.min !== '' ? Number(el.min) : 0;
+  const parsedMax = el.max !== '' ? Number(el.max) : 100;
+  const min = Number.isFinite(parsedMin) ? parsedMin : 0;
+  const max = Number.isFinite(parsedMax) ? parsedMax : 100;
+  const parsedVal = Number(el.value);
+  const val = Number.isFinite(parsedVal) ? parsedVal : min;
+  const span = max - min;
+  const ratio = span > 0 ? Math.max(0, Math.min(1, (val - min) / span)) : 0;
+
+  const padLeft = parseFloat(style.paddingLeft) || 0;
+  const padRight = parseFloat(style.paddingRight) || 0;
+  const padTop = parseFloat(style.paddingTop) || 0;
+  const padBottom = parseFloat(style.paddingBottom) || 0;
+  const borderLeft = parseFloat(style.borderLeftWidth) || 0;
+  const borderRight = parseFloat(style.borderRightWidth) || 0;
+  const borderTop = parseFloat(style.borderTopWidth) || 0;
+  const borderBottom = parseFloat(style.borderBottomWidth) || 0;
+
+  const writingMode = style.writingMode || '';
+  const isVertical =
+    writingMode.startsWith('vertical') ||
+    writingMode.startsWith('sideways') ||
+    (rect.width > 0 && rect.height > rect.width * 2);
+
+  if (isVertical) {
+    const contentTop = rect.top + padTop + borderTop;
+    const contentHeight = Math.max(
+      0,
+      rect.height - padTop - padBottom - borderTop - borderBottom
+    );
+    const thumbSize = Math.min(DEFAULT_RANGE_THUMB_PX, contentHeight);
+    const travel = Math.max(0, contentHeight - thumbSize);
+    const isBottomToTop =
+      writingMode === 'sideways-lr' || style.direction === 'rtl';
+    const effectiveRatio = isBottomToTop ? 1 - ratio : ratio;
+
+    return {
+      x: rect.left + rect.width * 0.5,
+      y: contentTop + thumbSize * 0.5 + effectiveRatio * travel,
+    };
+  }
+
+  const contentLeft = rect.left + padLeft + borderLeft;
+  const contentWidth = Math.max(
+    0,
+    rect.width - padLeft - padRight - borderLeft - borderRight
+  );
+  const thumbSize = Math.min(DEFAULT_RANGE_THUMB_PX, contentWidth);
+  const travel = Math.max(0, contentWidth - thumbSize);
+  const effectiveRatio = style.direction === 'rtl' ? 1 - ratio : ratio;
+
+  return {
+    x: contentLeft + thumbSize * 0.5 + effectiveRatio * travel,
+    y: rect.top + rect.height * 0.5,
+  };
+}
+
 // Compute the exact viewport (x, y) coordinates of the text caret inside an <input> or <textarea>
 let mirrorDiv: HTMLDivElement | null = null;
 
@@ -253,18 +330,46 @@ export const PixelCursorEffects: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    let lastRangeBurstAt = 0;
+
     const handleMouseDown = (e: MouseEvent) => {
       if (!hasFinePointer) return;
+      if (
+        e.target instanceof HTMLInputElement &&
+        e.target.type.toLowerCase() === 'range'
+      ) {
+        // Avoid double-bursting when clicking on a range slider immediately fires an input event
+        lastRangeBurstAt = performance.now();
+      }
       spawnBurstAt(e.clientX, e.clientY);
     };
 
-    // Trigger exploding pixel shards when typing or deleting text in any <input> or <textarea>
+    // Trigger exploding pixel shards when typing in text inputs/textareas,
+    // or sliding range controls (anchored to the actual slider thumb).
     const handleInput = (e: Event) => {
       const target = e.target;
-      if (
-        target instanceof HTMLInputElement ||
-        target instanceof HTMLTextAreaElement
-      ) {
+
+      if (target instanceof HTMLTextAreaElement) {
+        const { x, y } = getInputCaretViewportCoords(target);
+        spawnBurstAt(x, y);
+        return;
+      }
+
+      if (!(target instanceof HTMLInputElement)) return;
+
+      const inputType = (target.type || 'text').toLowerCase();
+
+      if (inputType === 'range') {
+        if (!hasFinePointer) return;
+        const now = performance.now();
+        if (now - lastRangeBurstAt < RANGE_BURST_MIN_INTERVAL_MS) return;
+        lastRangeBurstAt = now;
+        const { x, y } = getRangeThumbViewportCoords(target);
+        spawnBurstAt(x, y);
+        return;
+      }
+
+      if (TEXT_CARET_INPUT_TYPES.has(inputType)) {
         const { x, y } = getInputCaretViewportCoords(target);
         spawnBurstAt(x, y);
       }
@@ -281,10 +386,14 @@ export const PixelCursorEffects: React.FC = () => {
   if (bursts.length === 0) return null;
 
   return (
-    <div className="fixed inset-0 pointer-events-none z-[9999] overflow-hidden">
+    <div
+      data-pixel-cursor-bursts="true"
+      className="fixed inset-0 pointer-events-none z-[9999] overflow-hidden"
+    >
       {bursts.map((burst) => (
         <div
           key={burst.id}
+          data-pixel-burst="true"
           style={{ left: burst.x, top: burst.y }}
           className="absolute"
         >

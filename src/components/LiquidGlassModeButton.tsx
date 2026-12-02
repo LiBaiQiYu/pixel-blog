@@ -302,6 +302,11 @@ export const LiquidGlassModeButton: React.FC<LiquidGlassModeButtonProps> = ({
       }
     };
 
+    proxy.setOnAssetReady(() => {
+      scrollDirtyRef.current = true;
+      wakeLoop();
+    });
+
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize, { passive: true });
     window.addEventListener('pointermove', onPointerMoveWindow, { passive: true });
@@ -320,6 +325,7 @@ export const LiquidGlassModeButton: React.FC<LiquidGlassModeButtonProps> = ({
       if (rafId) cancelAnimationFrame(rafId);
       ro.disconnect();
       unsubClarity();
+      proxy.dispose();
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
       window.removeEventListener('pointermove', onPointerMoveWindow);
