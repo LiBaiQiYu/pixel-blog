@@ -1,5 +1,7 @@
-import React, { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
+import { LiquidGlassButton } from './LiquidGlassControls';
+import { getSharedLiquidGlass } from '../lib/liquid-glass/shared-renderer';
 
 interface FlyingBackButtonProps {
   visible: boolean;
@@ -24,8 +26,6 @@ export const FlyingBackButton: React.FC<FlyingBackButtonProps> = ({
 }) => {
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const [ready, setReady] = useState(false);
-  const [hovered, setHovered] = useState(false);
-  const [pressed, setPressed] = useState(false);
   const rafRef = useRef(0);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
 
@@ -33,11 +33,9 @@ export const FlyingBackButton: React.FC<FlyingBackButtonProps> = ({
     const el = docked ? dockRef.current : originRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
-    const scaledHeight = (buttonRef.current?.offsetHeight ?? 0) * 0.86;
-    const y =
-      docked && scaledHeight > 0
-        ? rect.top + (rect.height - scaledHeight) / 2
-        : rect.top;
+    if (rect.width < 2 && rect.height < 2) return;
+    const btnHeight = buttonRef.current?.offsetHeight ?? 40;
+    const y = rect.top + (rect.height - btnHeight) / 2;
 
     setPos((prev) => {
       if (
@@ -92,49 +90,55 @@ export const FlyingBackButton: React.FC<FlyingBackButtonProps> = ({
     };
   }, [visible, update]);
 
-  // Re-measure when dock state flips (navbar layout may shift when breadcrumb hides)
+  // Re-measure when dock state flips and keep WebGL backdrop fresh during the 460ms flight
   useLayoutEffect(() => {
     if (!visible) return;
     update();
   }, [docked, visible, update]);
 
+  useEffect(() => {
+    if (!visible || !ready) return;
+    let frame = 0;
+    const start = performance.now();
+    const step = (now: number) => {
+      getSharedLiquidGlass().markDirty();
+      if (now - start < 520) {
+        frame = requestAnimationFrame(step);
+      }
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [docked, visible, ready]);
+
   if (!visible || !pos) return null;
 
-  const baseScale = docked ? 0.86 : 1;
-  const scale = pressed
-    ? baseScale * 0.95
-    : hovered
-    ? baseScale * 1.05
-    : baseScale;
-
   return (
-    <button
-      ref={buttonRef}
-      type="button"
-      onClick={onClick}
-      title="返回文章列表"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => {
-        setHovered(false);
-        setPressed(false);
-      }}
-      onMouseDown={() => setPressed(true)}
-      onMouseUp={() => setPressed(false)}
+    <div
       style={{
-        left: 0,
-        top: 0,
-        transform: `translate3d(${pos.x}px, ${pos.y}px, 0) scale(${scale})`,
-        transformOrigin: 'left top',
+        transform: `translate3d(${pos.x}px, ${pos.y}px, 0)`,
         transition: ready
-          ? 'transform 460ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease, border-color 0.18s ease, color 0.18s ease'
+          ? 'transform 460ms cubic-bezier(0.34, 1.56, 0.64, 1)'
           : 'none',
       }}
-      className={`fixed z-50 liquid-glass-strong px-3 sm:px-4 py-2 rounded-xl flex items-center gap-1.5 text-xs sm:text-sm font-mono font-semibold shadow-lg hover:shadow-xl hover:border-sky-400/70 ${
-        docked ? 'text-sky-600 dark:text-cyan-300' : 'text-slate-800 dark:text-slate-100'
-      } hover:text-sky-600 dark:hover:text-cyan-300`}
+      className="fixed left-0 top-0 z-50 will-change-transform"
     >
-      <ArrowLeft className="w-4 h-4 text-sky-500 shrink-0" />
-      <span className={docked ? 'hidden sm:inline' : ''}>返回列表</span>
-    </button>
+      <LiquidGlassButton
+        elementRef={buttonRef}
+        type="button"
+        accent="sky"
+        refractPage
+        onClick={onClick}
+        title="返回文章列表"
+        className={`h-9 sm:h-10 px-3 sm:px-4 rounded-full text-xs sm:text-[13px] font-mono font-semibold ${
+          docked
+            ? 'text-slate-800 dark:text-slate-100 [text-shadow:0_1px_6px_rgba(255,255,255,0.7)] dark:[text-shadow:0_1px_8px_rgba(2,6,23,0.75)]'
+            : 'text-slate-800 dark:text-slate-100'
+        } hover:text-sky-600 dark:hover:text-cyan-300`}
+        contentClassName="gap-1.5 whitespace-nowrap"
+      >
+        <ArrowLeft className="w-4 h-4 text-sky-500 dark:text-cyan-300 shrink-0" />
+        <span className={docked ? 'hidden sm:inline' : ''}>返回列表</span>
+      </LiquidGlassButton>
+    </div>
   );
 };

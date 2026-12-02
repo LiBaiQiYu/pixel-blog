@@ -12,6 +12,11 @@ import {
 } from 'lucide-react';
 import { FriendAvatar } from './FriendAvatar';
 import {
+  LiquidGlassButton,
+  LiquidGlassInput,
+  LiquidGlassTextarea,
+} from './LiquidGlassControls';
+import {
   generateFriendSeed,
   submitFriendApplication,
 } from '../lib/friends';
@@ -329,14 +334,16 @@ export const FriendApplyModal: React.FC<FriendApplyModalProps> = ({
               <Check className="h-4 w-4" />
               种子 #{seed}
             </div>
-            <button
+            <LiquidGlassButton
               type="button"
               data-custom-sound
+              accent="violet"
+              active
               onClick={close}
-              className="pixel-action-button border-2 border-violet-400/60 bg-violet-500/15 px-5 py-2 font-mono text-[11px] text-violet-700 dark:border-violet-300/40 dark:bg-violet-400/10 dark:text-violet-200"
+              className="rounded-full px-5 py-2 font-mono text-[11px] font-semibold text-violet-700 dark:text-violet-200"
             >
               返回友链
-            </button>
+            </LiquidGlassButton>
           </div>
         ) : (
           <>
@@ -373,46 +380,48 @@ export const FriendApplyModal: React.FC<FriendApplyModalProps> = ({
                         随机换一个
                       </button>
                     </div>
-                    <div className="relative">
-                      <input
-                        id="friend-seed"
-                        type="number"
-                        min={1}
-                        max={MAX_SEED}
-                        value={seedInput}
-                        onChange={(event) => {
-                          setSeedInput(event.target.value);
-                          setError(null);
-                        }}
-                        className="pixel-input pixel-number-input w-full px-3 py-2 pr-12 font-mono text-base sm:text-xs"
-                        placeholder="例如 20261029"
-                        aria-label="头像种子"
-                      />
-                      <div className="absolute inset-y-[2px] right-[2px] flex w-9 flex-col border-l-2 border-slate-300/70 dark:border-white/15">
-                        <button
-                          type="button"
-                          data-custom-sound
-                          disabled={validSeed && seed >= MAX_SEED}
-                          onClick={() => stepSeed(1)}
-                          className="friend-seed-step flex flex-1 items-center justify-center border-b-2 border-slate-300/70 text-violet-700 disabled:cursor-not-allowed disabled:opacity-35 dark:border-white/15 dark:text-violet-300"
-                          aria-label="种子增加"
-                          title="增加种子"
-                        >
-                          <PixelArrow direction="up" />
-                        </button>
-                        <button
-                          type="button"
-                          data-custom-sound
-                          disabled={validSeed && seed <= 1}
-                          onClick={() => stepSeed(-1)}
-                          className="friend-seed-step flex flex-1 items-center justify-center text-violet-700 disabled:cursor-not-allowed disabled:opacity-35 dark:text-violet-300"
-                          aria-label="种子减少"
-                          title="减少种子"
-                        >
-                          <PixelArrow direction="down" />
-                        </button>
-                      </div>
-                    </div>
+                    <LiquidGlassInput
+                      id="friend-seed"
+                      accent="violet"
+                      type="number"
+                      min={1}
+                      max={MAX_SEED}
+                      value={seedInput}
+                      onChange={(event) => {
+                        setSeedInput(event.target.value);
+                        setError(null);
+                      }}
+                      className="rounded-xl"
+                      inputClassName="pixel-number-input py-2 text-base sm:text-xs"
+                      placeholder="例如 20261029"
+                      aria-label="头像种子"
+                      rightSlot={
+                        <div className="flex w-7 flex-col border-l border-slate-300/60 pl-1 dark:border-white/15">
+                          <button
+                            type="button"
+                            data-custom-sound
+                            disabled={validSeed && seed >= MAX_SEED}
+                            onClick={() => stepSeed(1)}
+                            className="friend-seed-step flex h-3.5 items-center justify-center text-violet-700 disabled:cursor-not-allowed disabled:opacity-35 dark:text-violet-300"
+                            aria-label="种子增加"
+                            title="增加种子"
+                          >
+                            <PixelArrow direction="up" />
+                          </button>
+                          <button
+                            type="button"
+                            data-custom-sound
+                            disabled={validSeed && seed <= 1}
+                            onClick={() => stepSeed(-1)}
+                            className="friend-seed-step flex h-3.5 items-center justify-center text-violet-700 disabled:cursor-not-allowed disabled:opacity-35 dark:text-violet-300"
+                            aria-label="种子减少"
+                            title="减少种子"
+                          >
+                            <PixelArrow direction="down" />
+                          </button>
+                        </div>
+                      }
+                    />
                     <p className="font-mono text-[9px] leading-4 text-slate-500 dark:text-slate-400">
                       种子只决定头像样式，不公开你的其他信息。
                     </p>
@@ -427,9 +436,10 @@ export const FriendApplyModal: React.FC<FriendApplyModalProps> = ({
                     >
                       友链名称
                     </label>
-                    <input
-                      ref={nameRef}
+                    <LiquidGlassInput
+                      inputRef={nameRef}
                       id="friend-name"
+                      accent="violet"
                       type="text"
                       value={name}
                       maxLength={48}
@@ -437,7 +447,8 @@ export const FriendApplyModal: React.FC<FriendApplyModalProps> = ({
                         setName(event.target.value);
                         setError(null);
                       }}
-                      className="pixel-input w-full px-3 py-2 font-mono text-base sm:text-xs"
+                      className="rounded-xl"
+                      inputClassName="py-2 text-base sm:text-xs"
                       placeholder="你的网站名称"
                     />
                   </div>
@@ -448,8 +459,9 @@ export const FriendApplyModal: React.FC<FriendApplyModalProps> = ({
                     >
                       友链网址
                     </label>
-                    <input
+                    <LiquidGlassInput
                       id="friend-url"
+                      accent="violet"
                       type="url"
                       value={url}
                       maxLength={500}
@@ -457,7 +469,8 @@ export const FriendApplyModal: React.FC<FriendApplyModalProps> = ({
                         setUrl(event.target.value);
                         setError(null);
                       }}
-                      className="pixel-input w-full px-3 py-2 font-mono text-base sm:text-xs"
+                      className="rounded-xl"
+                      inputClassName="py-2 text-base sm:text-xs"
                       placeholder="https://example.com"
                     />
                   </div>
@@ -470,8 +483,9 @@ export const FriendApplyModal: React.FC<FriendApplyModalProps> = ({
                   >
                     一句话介绍 <span className="font-normal text-slate-400">(可选)</span>
                   </label>
-                  <textarea
+                  <LiquidGlassTextarea
                     id="friend-description"
+                    accent="violet"
                     value={description}
                     maxLength={240}
                     rows={2}
@@ -479,7 +493,7 @@ export const FriendApplyModal: React.FC<FriendApplyModalProps> = ({
                       setDescription(event.target.value);
                       setError(null);
                     }}
-                    className="pixel-input w-full resize-none px-3 py-2 font-mono text-base sm:text-xs"
+                    textareaClassName="resize-none text-base sm:text-xs"
                     placeholder="你的网站主要分享什么？"
                   />
                   <div className="mt-1 text-right font-mono text-[9px] text-slate-400">
@@ -536,15 +550,17 @@ export const FriendApplyModal: React.FC<FriendApplyModalProps> = ({
                         })}
                       </div>
                     )}
-                    <input
+                    <LiquidGlassInput
                       id="friend-tags"
+                      accent="violet"
                       type="text"
                       value={tagsInput}
                       onChange={(event) =>
                         handleTagsChange(event.target.value)
                       }
                       onKeyDown={handleTagsKeyDown}
-                      className="pixel-input w-full px-3 py-2 font-mono text-base sm:text-xs"
+                      className="rounded-xl"
+                      inputClassName="py-2 text-base sm:text-xs"
                       placeholder="输入生活，按逗号生成标签"
                       aria-describedby="friend-tags-help"
                     />
@@ -569,12 +585,15 @@ export const FriendApplyModal: React.FC<FriendApplyModalProps> = ({
             </div>
 
             <div className="shrink-0 border-t-2 border-violet-400/30 bg-violet-50 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 dark:border-violet-300/20 dark:bg-slate-900 sm:p-4">
-              <button
+              <LiquidGlassButton
                 type="submit"
                 form="friend-apply-form"
                 data-custom-sound
+                accent="violet"
+                active
                 disabled={submitting}
-                className="pixel-action-button flex w-full items-center justify-center gap-2 border-2 border-violet-400/60 bg-violet-500/15 px-3 py-2.5 font-mono text-[11px] text-violet-700 disabled:opacity-50 dark:border-violet-300/40 dark:bg-violet-400/10 dark:text-violet-200"
+                className="flex w-full rounded-full px-3 py-2.5 font-mono text-[11px] font-semibold text-violet-700 disabled:opacity-50 dark:text-violet-200"
+                contentClassName="gap-2"
               >
                 {submitting ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -582,7 +601,7 @@ export const FriendApplyModal: React.FC<FriendApplyModalProps> = ({
                   <Send className="h-4 w-4" />
                 )}
                 {submitting ? '正在提交…' : '提交友链申请'}
-              </button>
+              </LiquidGlassButton>
             </div>
           </>
         )}

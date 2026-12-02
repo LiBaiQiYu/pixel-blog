@@ -17,6 +17,8 @@ import {
 } from './DomainOriginEgg';
 import { GearShowcase, TerminalGearShowcase } from './GearShowcase';
 import { LiquidPixelCard } from './LiquidPixelCard';
+import { LiquidGlassButton } from './LiquidGlassControls';
+import { TactileLiquidGlassCard } from './TactileLiquidGlassCard';
 import {
   PhotoStoryShowcase,
   TerminalPhotoStoryShowcase,
@@ -75,27 +77,44 @@ const SOCIAL_LINKS: {
 
 const SocialLinks: React.FC<{ terminal?: boolean }> = ({ terminal = false }) => (
   <div className="flex flex-wrap items-center gap-2">
-    {SOCIAL_LINKS.map(({ name, Icon, href }) => (
-      <a
-        key={name}
-        href={href ?? '#'}
-        target={href ? '_blank' : undefined}
-        rel={href ? 'noreferrer' : undefined}
-        onClick={(event) => {
-          if (!href) event.preventDefault();
-        }}
-        title={href ? name : `${name}（链接待补充）`}
-        aria-label={href ? name : `${name}（链接待补充）`}
-        className={
-          terminal
-            ? 'inline-flex items-center gap-1.5 rounded border border-emerald-500/30 bg-white/40 px-2 py-1 font-mono text-[10px] text-emerald-700 transition-colors hover:bg-emerald-500/10 dark:bg-slate-950/40 dark:text-emerald-300'
-            : 'liquid-pill inline-flex items-center gap-1.5 rounded-full border border-slate-300/60 bg-white/40 px-2.5 py-1.5 font-mono text-[10px] text-slate-600 transition-colors hover:border-sky-400/50 hover:text-sky-600 dark:border-white/10 dark:bg-slate-950/30 dark:text-slate-300 dark:hover:text-cyan-300'
-        }
-      >
-        <Icon className="h-3.5 w-3.5" />
-        {name}
-      </a>
-    ))}
+    {SOCIAL_LINKS.map(({ name, Icon, href }) =>
+      terminal ? (
+        <a
+          key={name}
+          href={href ?? '#'}
+          target={href ? '_blank' : undefined}
+          rel={href ? 'noreferrer' : undefined}
+          onClick={(event) => {
+            if (!href) event.preventDefault();
+          }}
+          title={href ? name : `${name}（链接待补充）`}
+          aria-label={href ? name : `${name}（链接待补充）`}
+          className="inline-flex items-center gap-1.5 rounded border border-emerald-500/30 bg-white/40 px-2 py-1 font-mono text-[10px] text-emerald-700 transition-colors hover:bg-emerald-500/10 dark:bg-slate-950/40 dark:text-emerald-300"
+        >
+          <Icon className="h-3.5 w-3.5" />
+          {name}
+        </a>
+      ) : (
+        <LiquidGlassButton
+          key={name}
+          as="a"
+          accent="sky"
+          href={href ?? '#'}
+          target={href ? '_blank' : undefined}
+          rel={href ? 'noreferrer' : undefined}
+          onClick={(event) => {
+            if (!href) event.preventDefault();
+          }}
+          title={href ? name : `${name}（链接待补充）`}
+          aria-label={href ? name : `${name}（链接待补充）`}
+          className="min-h-[36px] rounded-full px-4 py-2 font-mono text-[11px] text-slate-700 hover:text-sky-600 dark:text-slate-200 dark:hover:text-cyan-300"
+          contentClassName="gap-1.5"
+        >
+          <Icon className="h-3.5 w-3.5" />
+          {name}
+        </LiquidGlassButton>
+      )
+    )}
   </div>
 );
 
@@ -402,128 +421,145 @@ export const AboutView: React.FC<AboutViewProps> = ({
           <span className="text-sky-600 dark:text-cyan-300">关于我</span>
         </div>
 
-        <LiquidPixelCard
-          accent="violet"
-          className="about-reveal relative overflow-hidden p-5 sm:p-7"
+        <TactileLiquidGlassCard
+          accentRgb={[139, 92, 246]}
+          radius={22}
+          opticalReveal
+          revealOnView
+          revealDelayMs={0}
+          shockwave
+          className="about-reveal"
         >
-          <div className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-violet-500/20 blur-3xl animate-pulse-glow" />
-          <div className="pointer-events-none absolute -bottom-24 left-1/3 h-52 w-52 rounded-full bg-cyan-500/10 blur-3xl" />
+          <div className="relative overflow-hidden p-5 sm:p-7">
+            <div className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-violet-500/15 blur-3xl animate-pulse-glow" />
+            <div className="pointer-events-none absolute -bottom-24 left-1/3 h-52 w-52 rounded-full bg-cyan-500/10 blur-3xl" />
 
-          <div className="relative grid items-center gap-6 lg:grid-cols-[260px_1fr]">
-            <div className="mx-auto w-full max-w-[280px]">
-              <button
-                type="button"
-                onClick={openAvatarVideo}
-                className="group relative block w-full rounded-2xl border border-violet-400/35 bg-violet-500/5 p-1.5 text-left shadow-lg shadow-violet-500/10 transition-all hover:-translate-y-1 hover:border-violet-300/70 hover:bg-violet-500/10 hover:shadow-xl hover:shadow-violet-500/20"
-                title="播放虚拟形象视频"
-              >
-                <span className="pointer-events-none absolute left-1 top-1 z-10 h-2.5 w-2.5 border-l-2 border-t-2 border-violet-300/80" />
-                <span className="pointer-events-none absolute right-1 top-1 z-10 h-2.5 w-2.5 border-r-2 border-t-2 border-violet-300/80" />
-                <span className="pointer-events-none absolute bottom-1 left-1 z-10 h-2.5 w-2.5 border-b-2 border-l-2 border-violet-300/80" />
-                <span className="pointer-events-none absolute bottom-1 right-1 z-10 h-2.5 w-2.5 border-b-2 border-r-2 border-violet-300/80" />
-                <span className="relative block overflow-hidden rounded-xl bg-slate-950">
-                  <img
-                    src={DOTA_IMAGE}
-                    alt="CarlosWhite 虚拟形象"
-                    className="aspect-square w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                  />
-                  <span className="absolute inset-0 flex items-center justify-center bg-slate-950/0 transition-colors duration-300 group-hover:bg-slate-950/25 group-focus-visible:bg-slate-950/25">
-                    <span className="flex h-14 w-14 scale-90 items-center justify-center rounded-full border border-white/25 bg-slate-950/60 text-white opacity-0 shadow-xl backdrop-blur-md transition-all duration-300 group-hover:scale-100 group-hover:opacity-100 group-focus-visible:scale-100 group-focus-visible:opacity-100">
-                      <Play className="ml-0.5 h-5 w-5" fill="currentColor" />
+            <div className="relative grid items-center gap-6 lg:grid-cols-[260px_1fr]">
+              <div className="mx-auto w-full max-w-[280px]">
+                <button
+                  type="button"
+                  onClick={openAvatarVideo}
+                  className="group relative block w-full rounded-2xl border border-violet-400/35 bg-violet-500/5 p-1.5 text-left shadow-lg shadow-violet-500/10 transition-all hover:-translate-y-1 hover:border-violet-300/70 hover:bg-violet-500/10 hover:shadow-xl hover:shadow-violet-500/20"
+                  title="播放虚拟形象视频"
+                >
+                  <span className="pointer-events-none absolute left-1 top-1 z-10 h-2.5 w-2.5 border-l-2 border-t-2 border-violet-300/80" />
+                  <span className="pointer-events-none absolute right-1 top-1 z-10 h-2.5 w-2.5 border-r-2 border-t-2 border-violet-300/80" />
+                  <span className="pointer-events-none absolute bottom-1 left-1 z-10 h-2.5 w-2.5 border-b-2 border-l-2 border-violet-300/80" />
+                  <span className="pointer-events-none absolute bottom-1 right-1 z-10 h-2.5 w-2.5 border-b-2 border-r-2 border-violet-300/80" />
+                  <span className="relative block overflow-hidden rounded-xl bg-slate-950">
+                    <img
+                      src={DOTA_IMAGE}
+                      alt="CarlosWhite 虚拟形象"
+                      className="aspect-square w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                    />
+                    <span className="absolute inset-0 flex items-center justify-center bg-slate-950/0 transition-colors duration-300 group-hover:bg-slate-950/25 group-focus-visible:bg-slate-950/25">
+                      <span className="flex h-14 w-14 scale-90 items-center justify-center rounded-full border border-white/25 bg-slate-950/60 text-white opacity-0 shadow-xl backdrop-blur-md transition-all duration-300 group-hover:scale-100 group-hover:opacity-100 group-focus-visible:scale-100 group-focus-visible:opacity-100">
+                        <Play className="ml-0.5 h-5 w-5" fill="currentColor" />
+                      </span>
                     </span>
                   </span>
-                </span>
-              </button>
-            </div>
-
-            <div className="space-y-3">
-              <div className="flex items-center gap-1.5 font-mono text-[10px] text-violet-600 dark:text-violet-300">
-                <Terminal className="h-3 w-3" />
-                PROFILE // 关于我
+                </button>
               </div>
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
-                CarlosWhite
-              </h1>
-              <p className="flex items-center gap-1.5 font-mono text-[11px] text-slate-500 dark:text-slate-400">
-                <MapPin className="h-3 w-3 text-sky-500" />
-                前端开发者 · 乌鲁木齐
-              </p>
-              <p className="max-w-2xl text-sm leading-relaxed text-slate-700 dark:text-slate-200">
-                我是一名前端开发者，现居乌鲁木齐。
-              </p>
-              <div className="flex flex-wrap gap-1.5 pt-1">
-                {['前端开发', 'DOTA2', '风景摄影', '电子设备'].map((tag) => (
-                  <span
-                    key={tag}
-                    className="rounded border border-violet-400/25 bg-violet-500/10 px-2 py-0.5 font-mono text-[10px] text-violet-700 transition-transform hover:-translate-y-0.5 dark:text-violet-200"
-                  >
-                    {tag}
-                  </span>
-                ))}
+
+              <div className="space-y-3">
+                <div className="flex items-center gap-1.5 font-mono text-[10px] text-violet-600 dark:text-violet-300">
+                  <Terminal className="h-3 w-3" />
+                  PROFILE // 关于我
+                </div>
+                <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
+                  CarlosWhite
+                </h1>
+                <p className="flex items-center gap-1.5 font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                  <MapPin className="h-3 w-3 text-sky-500" />
+                  前端开发者 · 乌鲁木齐
+                </p>
+                <p className="max-w-2xl text-sm leading-relaxed text-slate-700 dark:text-slate-200">
+                  我是一名前端开发者，现居乌鲁木齐。
+                </p>
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {['前端开发', 'DOTA2', '风景摄影', '电子设备'].map((tag) => (
+                    <span
+                      key={tag}
+                      className="rounded border border-violet-400/25 bg-violet-500/10 px-2 py-0.5 font-mono text-[10px] text-violet-700 transition-transform hover:-translate-y-0.5 dark:text-violet-200"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
-        </LiquidPixelCard>
+        </TactileLiquidGlassCard>
 
         <ProjectShowcase />
 
         <DomainOriginEgg />
 
-        <LiquidPixelCard accent="magenta" className="about-reveal p-4 sm:p-5 space-y-3">
-          <div className="flex flex-wrap items-end justify-between gap-2">
-            <div>
-              <div className="font-mono text-[9px] tracking-wider text-pink-600 dark:text-pink-300">
-                GAMER PROFILE // 玩家档案
+        <TactileLiquidGlassCard
+          accentRgb={[232, 121, 249]}
+          radius={20}
+          opticalReveal
+          revealOnView
+          revealDelayMs={80}
+          shockwave
+          className="about-reveal"
+        >
+          <div className="p-4 sm:p-5 space-y-3">
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <div className="font-mono text-[9px] tracking-wider text-pink-600 dark:text-pink-300">
+                  GAMER PROFILE // 玩家档案
+                </div>
+                <h2 className="mt-1 text-sm font-bold text-slate-900 dark:text-white">
+                  黑鸟大神的主场
+                </h2>
               </div>
-              <h2 className="mt-1 text-sm font-bold text-slate-900 dark:text-white">
-                黑鸟大神的主场
-              </h2>
+              <span className="font-mono text-[9px] text-slate-500">
+                agile heroes enjoyer
+              </span>
             </div>
-            <span className="font-mono text-[9px] text-slate-500">
-              agile heroes enjoyer
-            </span>
+            <div className="grid gap-2 sm:grid-cols-3">
+              <GameStat
+                game="DOTA2"
+                hero="Invoker / 祈求者"
+                cnName="MAIN"
+                value={1000}
+                delay={80}
+                icon={<Swords className="h-3 w-3" />}
+                avatar={<PixelHeroAvatar kind="invoker" />}
+              />
+              <GameStat
+                game="LOL"
+                hero="Master Yi / 无极剑圣"
+                cnName="300+"
+                value={300}
+                delay={160}
+                icon={<Gamepad2 className="h-3 w-3" />}
+                avatar={<PixelHeroAvatar kind="yi" />}
+              />
+              <GameStat
+                game="LOL"
+                hero="Ezreal / 伊泽瑞尔"
+                cnName="300+"
+                value={300}
+                delay={240}
+                icon={<Gamepad2 className="h-3 w-3" />}
+                avatar={<PixelHeroAvatar kind="ezreal" />}
+              />
+            </div>
+            <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+              游戏群里常用「黑鸟大神」这个昵称，最近沉迷 LOL 的海克斯大乱斗；很喜欢这种灵动飘逸的英雄角色。
+            </p>
+            <div className="flex flex-wrap items-center gap-2 rounded-lg border-l-2 border-violet-400/50 bg-violet-500/5 px-3 py-2 font-mono">
+              <span className="text-[9px] font-bold text-violet-600 dark:text-violet-300">
+                MID LANE DREAM
+              </span>
+              <span className="text-[11px] text-slate-600 dark:text-slate-300">
+                希望有一天能匹配到 Topson，来一场真正的中单博弈。
+              </span>
+            </div>
           </div>
-          <div className="grid gap-2 sm:grid-cols-3">
-            <GameStat
-              game="DOTA2"
-              hero="Invoker / 祈求者"
-              cnName="MAIN"
-              value={1000}
-              delay={80}
-              icon={<Swords className="h-3 w-3" />}
-              avatar={<PixelHeroAvatar kind="invoker" />}
-            />
-            <GameStat
-              game="LOL"
-              hero="Master Yi / 无极剑圣"
-              cnName="300+"
-              value={300}
-              delay={160}
-              icon={<Gamepad2 className="h-3 w-3" />}
-              avatar={<PixelHeroAvatar kind="yi" />}
-            />
-            <GameStat
-              game="LOL"
-              hero="Ezreal / 伊泽瑞尔"
-              cnName="300+"
-              value={300}
-              delay={240}
-              icon={<Gamepad2 className="h-3 w-3" />}
-              avatar={<PixelHeroAvatar kind="ezreal" />}
-            />
-          </div>
-          <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-            游戏群里常用「黑鸟大神」这个昵称，最近沉迷 LOL 的海克斯大乱斗；很喜欢这种灵动飘逸的英雄角色。
-          </p>
-          <div className="flex flex-wrap items-center gap-2 rounded-lg border-l-2 border-violet-400/50 bg-violet-500/5 px-3 py-2 font-mono">
-            <span className="text-[9px] font-bold text-violet-600 dark:text-violet-300">
-              MID LANE DREAM
-            </span>
-            <span className="text-[11px] text-slate-600 dark:text-slate-300">
-              希望有一天能匹配到 Topson，来一场真正的中单博弈。
-            </span>
-          </div>
-        </LiquidPixelCard>
+        </TactileLiquidGlassCard>
 
         <DotaMatchCard />
 
@@ -534,29 +570,39 @@ export const AboutView: React.FC<AboutViewProps> = ({
           <GearShowcase />
         </div>
 
-        <LiquidPixelCard
-          accent="cyan"
-          className="about-reveal p-5 sm:p-6 space-y-2"
+        <TactileLiquidGlassCard
+          accentRgb={[56, 189, 248]}
+          radius={20}
+          opticalReveal
+          revealOnView
+          revealDelayMs={100}
+          shockwave
+          className="about-reveal"
         >
-          <div className="font-mono text-[9px] tracking-wider text-sky-600 dark:text-cyan-300">
-            GALLERY CREDITS
+          <div className="p-5 sm:p-6 space-y-2.5">
+            <div className="font-mono text-[9px] tracking-wider text-sky-600 dark:text-cyan-300">
+              GALLERY CREDITS
+            </div>
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              灵感来自 ChronoFrame
+            </h3>
+            <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+              本项目画廊的灵感与理念来源于 ChronoFrame 项目，感谢开源。
+            </p>
+            <LiquidGlassButton
+              as="a"
+              accent="sky"
+              href={CHRONOFRAME_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="min-h-[34px] rounded-full px-4 py-1.5 font-mono text-[11px] text-sky-700 dark:text-cyan-200"
+              contentClassName="gap-1.5"
+            >
+              HoshinoSuzumi/chronoframe
+              <ExternalLink className="h-3 w-3" />
+            </LiquidGlassButton>
           </div>
-          <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-            灵感来自 ChronoFrame
-          </h3>
-          <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-            本项目画廊的灵感与理念来源于 ChronoFrame 项目，感谢开源。
-          </p>
-          <a
-            href={CHRONOFRAME_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-sky-400/30 bg-sky-500/10 px-2.5 py-1.5 font-mono text-[10px] text-sky-700 transition-colors hover:bg-sky-500/20 dark:text-cyan-200"
-          >
-            HoshinoSuzumi/chronoframe
-            <ExternalLink className="h-3 w-3" />
-          </a>
-        </LiquidPixelCard>
+        </TactileLiquidGlassCard>
 
         <div className="about-reveal flex flex-col gap-3 rounded-2xl border border-slate-300/50 bg-white/30 px-4 py-3 dark:border-white/10 dark:bg-slate-950/30 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-1.5 font-mono text-[10px] text-slate-500 dark:text-slate-400">

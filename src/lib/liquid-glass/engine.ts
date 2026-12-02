@@ -64,6 +64,15 @@ export interface GlassDrawParams {
   pressNormPos: Vec2;
 }
 
+export interface TabSlotIconSpec {
+  svg: SVGSVGElement;
+  /** Icon center X/Y and size in track-local CSS px */
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
 export interface TabLabelsSpec {
   labels: string[];
   /** Band-local CSS rect of the tab track */
@@ -73,6 +82,15 @@ export interface TabLabelsSpec {
   isDark: boolean;
   hoveredIndex: number;
   activeIndex: number;
+  /** Optional per-label CSS X centers relative to trackRectCss.left (supports variable-width slots) */
+  slotCentersCss?: number[];
+  /** Optional per-slot Lucide/vector SVG icons to rasterize alongside text for full optical refraction */
+  slotIcons?: (TabSlotIconSpec | null)[];
+  /** Optional accent palette overrides for non-sky segmented controls */
+  accentLightColor?: string;
+  accentLightTopColor?: string;
+  accentDarkColor?: string;
+  accentDarkGlow?: string;
 }
 
 export interface NavbarRenderFrame {
@@ -442,10 +460,99 @@ export class NavbarLiquidGlassEngine {
       spec.isDark ? '1' : '0',
       spec.hoveredIndex,
       spec.labels.join('|'),
+      spec.slotCentersCss ? spec.slotCentersCss.map((v) => v.toFixed(1)).join(',') : '',
+      spec.slotIcons
+        ? spec.slotIcons
+            .map((ic) => (ic ? `${ic.left.toFixed(1)},${ic.top.toFixed(1)},${ic.width.toFixed(1)}` : ''))
+            .join('|')
+        : '',
+      spec.accentLightColor ?? '',
+      spec.accentDarkColor ?? '',
     ].join(':');
 
     if (key === this.tabLabelsKey && this.hasTabTextures) return;
     this.tabLabelsKey = key;
+
+    const strokeSvgShapes = (
+      ctx: CanvasRenderingContext2D,
+      icon: TabSlotIconSpec,
+      scaleBoost: number,
+      strokeColor: string,
+      strokeWidth: number,
+      shadowColor: string,
+      shadowBlur: number
+    ) => {
+      const vb = icon.svg.viewBox?.baseVal;
+      const vbW = vb && vb.width > 0 ? vb.width : 24;
+      const vbH = vb && vb.height > 0 ? vb.height : 24;
+      const cx = icon.left + icon.width * 0.5;
+      const cy = icon.top + icon.height * 0.5;
+      const sx = (icon.width * scaleBoost) / vbW;
+      const sy = (icon.height * scaleBoost) / vbH;
+
+      ctx.save();
+      ctx.translate(cx - (vbW * sx) * 0.5, cy - (vbH * sy) * 0.5);
+      ctx.scale(sx, sy);
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = strokeWidth;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.shadowColor = shadowColor;
+      ctx.shadowBlur = shadowBlur;
+
+      const shapes = icon.svg.querySelectorAll('path, line, rect, circle, polyline, polygon');
+      shapes.forEach((node) => {
+        const tag = node.tagName.toLowerCase();
+        if (tag === 'path') {
+          const d = node.getAttribute('d');
+          if (d) ctx.stroke(new Path2D(d));
+        } else if (tag === 'line') {
+          const x1 = parseFloat(node.getAttribute('x1') ?? '0');
+          const y1 = parseFloat(node.getAttribute('y1') ?? '0');
+          const x2 = parseFloat(node.getAttribute('x2') ?? '0');
+          const y2 = parseFloat(node.getAttribute('y2') ?? '0');
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+        } else if (tag === 'rect') {
+          const x = parseFloat(node.getAttribute('x') ?? '0');
+          const y = parseFloat(node.getAttribute('y') ?? '0');
+          const w = parseFloat(node.getAttribute('width') ?? '0');
+          const h = parseFloat(node.getAttribute('height') ?? '0');
+          const rx = parseFloat(node.getAttribute('rx') ?? '0');
+          ctx.beginPath();
+          if (rx > 0 && typeof ctx.roundRect === 'function') {
+            ctx.roundRect(x, y, w, h, rx);
+          } else {
+            ctx.rect(x, y, w, h);
+          }
+          ctx.stroke();
+        } else if (tag === 'circle') {
+          const x = parseFloat(node.getAttribute('cx') ?? '0');
+          const y = parseFloat(node.getAttribute('cy') ?? '0');
+          const r = parseFloat(node.getAttribute('r') ?? '0');
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (tag === 'polyline' || tag === 'polygon') {
+          const pts = (node.getAttribute('points') ?? '')
+            .trim()
+            .split(/[\s,]+/)
+            .map(Number);
+          if (pts.length >= 4) {
+            ctx.beginPath();
+            ctx.moveTo(pts[0], pts[1]);
+            for (let p = 2; p + 1 < pts.length; p += 2) {
+              ctx.lineTo(pts[p], pts[p + 1]);
+            }
+            if (tag === 'polygon') ctx.closePath();
+            ctx.stroke();
+          }
+        }
+      });
+      ctx.restore();
+    };
 
     const drawLabels = (
       canvas: HTMLCanvasElement,
@@ -469,29 +576,97 @@ export class NavbarLiquidGlassEngine {
       ctx.textBaseline = 'middle';
 
       for (let i = 0; i < count; i++) {
-        const cx = slotW * (i + 0.5);
+        const label = spec.labels[i];
+        const icon = spec.slotIcons?.[i] ?? null;
+        const cx =
+          spec.slotCentersCss && Number.isFinite(spec.slotCentersCss[i])
+            ? spec.slotCentersCss[i]
+            : slotW * (i + 0.5);
+
+        if (icon) {
+          if (accent) {
+            if (spec.isDark) {
+              strokeSvgShapes(
+                ctx,
+                icon,
+                1.12,
+                '#ffffff',
+                2.4,
+                spec.accentDarkGlow ?? 'rgba(56, 189, 248, 0.92)',
+                10
+              );
+              strokeSvgShapes(
+                ctx,
+                icon,
+                1.12,
+                spec.accentDarkColor ?? '#e0f2fe',
+                2.25,
+                spec.accentDarkGlow ?? 'rgba(125, 211, 252, 0.65)',
+                3
+              );
+            } else {
+              strokeSvgShapes(
+                ctx,
+                icon,
+                1.12,
+                spec.accentLightColor ?? '#0284c7',
+                2.45,
+                'rgba(255, 255, 255, 0.92)',
+                6
+              );
+              strokeSvgShapes(
+                ctx,
+                icon,
+                1.12,
+                spec.accentLightTopColor ?? spec.accentLightColor ?? '#0369a1',
+                2.3,
+                'rgba(2, 132, 199, 0.25)',
+                4
+              );
+            }
+          } else {
+            const isHover = i === spec.hoveredIndex;
+            strokeSvgShapes(
+              ctx,
+              icon,
+              1.0,
+              spec.isDark
+                ? isHover
+                  ? '#ffffff'
+                  : '#e2e8f0'
+                : isHover
+                  ? '#0f172a'
+                  : '#334155',
+              isHover ? 2.2 : 2.0,
+              spec.isDark ? 'rgba(2, 6, 23, 0.72)' : 'rgba(255, 255, 255, 0.85)',
+              4
+            );
+          }
+        }
+
+        if (!label) continue;
         if (accent) {
           ctx.font = `800 ${fontSize}px ${spec.fontFamily}`;
           if (spec.isDark) {
             ctx.fillStyle = '#ffffff';
-            ctx.shadowColor = 'rgba(56, 189, 248, 0.92)';
+            ctx.shadowColor = spec.accentDarkGlow ?? 'rgba(56, 189, 248, 0.92)';
             ctx.shadowBlur = 10;
-            ctx.fillText(spec.labels[i], cx, centerY + 0.5);
-            // Crisp top pass for razor-sharp glowing cyan-white glyphs
-            ctx.shadowColor = 'rgba(125, 211, 252, 0.65)';
+            ctx.fillText(label, cx, centerY + 0.5);
+            // Crisp top pass for razor-sharp glowing glyphs
+            ctx.shadowColor = spec.accentDarkGlow ?? 'rgba(125, 211, 252, 0.65)';
             ctx.shadowBlur = 3;
-            ctx.fillStyle = '#e0f2fe';
+            ctx.fillStyle = spec.accentDarkColor ?? '#e0f2fe';
           } else {
-            ctx.fillStyle = '#0284c7';
+            ctx.fillStyle = spec.accentLightColor ?? '#0284c7';
             ctx.shadowColor = 'rgba(255, 255, 255, 0.92)';
             ctx.shadowBlur = 6;
-            ctx.fillText(spec.labels[i], cx, centerY + 0.5);
-            // Second pass reinforces deep crisp sapphire contrast over clear glass
-            ctx.shadowColor = 'rgba(2, 132, 199, 0.28)';
+            ctx.fillText(label, cx, centerY + 0.5);
+            // Second pass reinforces deep crisp contrast over clear glass
+            ctx.shadowColor = 'rgba(2, 132, 199, 0.25)';
             ctx.shadowBlur = 4;
-            ctx.fillStyle = '#0369a1';
+            ctx.fillStyle = spec.accentLightTopColor ?? spec.accentLightColor ?? '#0369a1';
           }
-          ctx.fillText(spec.labels[i], cx, centerY + 0.5);
+          ctx.fillText(label, cx, centerY + 0.5);
         } else {
           const isHover = i === spec.hoveredIndex;
           ctx.font = `${isHover ? 700 : 600} ${fontSize}px ${spec.fontFamily}`;
@@ -504,7 +679,7 @@ export class NavbarLiquidGlassEngine {
             ctx.shadowColor = 'rgba(255, 255, 255, 0.85)';
             ctx.shadowBlur = 4;
           }
-          ctx.fillText(spec.labels[i], cx, centerY + 0.5);
+          ctx.fillText(label, cx, centerY + 0.5);
         }
       }
     };
@@ -866,6 +1041,20 @@ export class NavbarLiquidGlassEngine {
       'outer'
     );
 
+    // Clear transparent Screen framebuffer and draw Outer Glass onto Screen
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, this.widthPx, this.heightPx);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    this.drawGlass(null, outerBackdropTex, frame.outerGlass, dpr);
+
+    // Skip Layer-1 FBO copy entirely for standalone single-element Liquid Glass pills
+    const hasLayer2 = Boolean((frame.tabs && this.hasTabTextures) || frame.buttons.length > 0);
+    if (!hasLayer2) {
+      gl.bindVertexArray(null);
+      return;
+    }
+
     // 5) Build opaque layer1FBO (primed with sceneFBO so Layer-2 refraction near outer
     //    edges never samples transparent black!)
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.sceneFbo.fbo);
@@ -887,13 +1076,6 @@ export class NavbarLiquidGlassEngine {
 
     // Draw Outer Navbar Glass onto layer1FBO
     this.drawGlass(this.layer1Fbo.fbo, outerBackdropTex, frame.outerGlass, dpr);
-
-    // Clear transparent Screen framebuffer and draw Outer Navbar Glass onto Screen
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, this.widthPx, this.heightPx);
-    gl.clearColor(0, 0, 0, 0);
-    gl.clear(gl.COLOR_BUFFER_BIT);
-    this.drawGlass(null, outerBackdropTex, frame.outerGlass, dpr);
 
     // 6) Layer-1 Tab Track + Normal Labels (Screen & layer1FBO) and Accent Labels (tabsAccentFBO)
     if (frame.tabs && this.hasTabTextures) {

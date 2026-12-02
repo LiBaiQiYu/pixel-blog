@@ -1,6 +1,8 @@
 import React from 'react';
 import { ExternalLink, X } from 'lucide-react';
 import { PixelBloom } from './PixelBloom';
+import { LiquidGlassButton } from './LiquidGlassControls';
+import { TactileLiquidGlassCard } from './TactileLiquidGlassCard';
 import { MiniStat, SectionHeader, StatTile } from './PanelParts';
 import { SteamGameArt } from './SteamGameArt';
 import {
@@ -144,28 +146,37 @@ export const SteamLibraryModal: React.FC<SteamLibraryModalProps> = ({
       targetHeight={700}
       lockScroll
       zIndex={95}
-      backdropClassName="bg-slate-950/50 backdrop-blur-[2px]"
-      panelClassName="border border-sky-300/50 bg-white/95 shadow-[0_30px_80px_-20px_rgba(2,6,23,0.45)] backdrop-blur-2xl dark:border-cyan-400/20 dark:bg-slate-950/95 dark:shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)]"
+      backdropClassName="bg-slate-950/45 backdrop-blur-[3px]"
+      panelClassName="tg-surface border border-sky-300/40 dark:border-cyan-300/20"
       onSourceVisibilityChange={onSourceVisibilityChange}
     >
-      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200/70 px-4 py-2.5 dark:border-white/10">
-        <div className="flex min-w-0 items-center gap-2 font-mono text-[9px] tracking-[0.18em] text-sky-600 dark:text-cyan-300">
-          <span className="h-1.5 w-1.5 bg-sky-500 dark:bg-cyan-400" />
-          STEAM ARCHIVE
-          <span className="text-slate-300 dark:text-slate-600">//</span>
-          <span className="text-slate-500 dark:text-slate-400">游戏档案</span>
+      <TactileLiquidGlassCard
+        accentRgb={[56, 189, 248]}
+        radius={18}
+        opticalReveal={false}
+        shockwave
+        className="flex h-full w-full flex-col !bg-none !bg-transparent !shadow-none !backdrop-blur-none"
+        contentClassName="flex min-h-0 flex-1 flex-col"
+      >
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-sky-400/20 px-4 py-2.5 dark:border-white/10">
+          <div className="flex min-w-0 items-center gap-2 font-mono text-[9px] tracking-[0.18em] text-sky-600 dark:text-cyan-300">
+            <span className="h-1.5 w-1.5 bg-sky-500 dark:bg-cyan-400" />
+            STEAM ARCHIVE
+            <span className="text-slate-300 dark:text-slate-600">//</span>
+            <span className="text-slate-500 dark:text-slate-400">游戏档案</span>
+          </div>
+          <LiquidGlassButton
+            type="button"
+            accent="rose"
+            onClick={onClose}
+            aria-label="关闭"
+            className="h-8 w-8 rounded-full text-slate-500 hover:text-rose-500 dark:text-slate-300 dark:hover:text-rose-300"
+          >
+            <X className="h-3.5 w-3.5" />
+          </LiquidGlassButton>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="关闭"
-          className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-200/80 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:border-white/10 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
-        >
-          <X className="h-3.5 w-3.5" />
-        </button>
-      </div>
 
-      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5 sm:py-5">
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5 sm:py-5">
         <section className="space-y-2.5">
           <SectionHeader
             index="01"
@@ -221,15 +232,18 @@ export const SteamLibraryModal: React.FC<SteamLibraryModalProps> = ({
                     正在玩 {profile.currentGame.name}
                   </span>
                 )}
-                <a
+                <LiquidGlassButton
+                  as="a"
+                  accent="sky"
                   href={profile.profileUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="liquid-pill inline-flex items-center gap-1.5 rounded-full border border-sky-400/35 bg-white/40 px-2.5 py-1 font-mono text-[9px] text-sky-700 transition-colors hover:bg-sky-500/10 dark:border-cyan-300/25 dark:bg-slate-950/40 dark:text-cyan-200"
+                  className="rounded-full px-3 py-1 font-mono text-[9px] text-sky-700 dark:text-cyan-200"
+                  contentClassName="gap-1.5"
                 >
                   Steam 主页
                   <ExternalLink className="h-2.5 w-2.5" />
-                </a>
+                </LiquidGlassButton>
               </div>
             </div>
           ) : (
@@ -409,6 +423,7 @@ export const SteamLibraryModal: React.FC<SteamLibraryModalProps> = ({
           {formatDate(Math.floor(summary.updatedAt / 1000)) ?? '—'}
         </div>
       </div>
+      </TactileLiquidGlassCard>
     </PixelBloom>
   );
 };

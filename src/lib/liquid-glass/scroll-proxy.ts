@@ -147,7 +147,7 @@ export class ScrollBackdropProxy {
     this.ctx = this.canvas.getContext('2d');
   }
 
-  capture(bandRect: DOMRect, isDark: boolean): boolean {
+  capture(bandRect: DOMRect, isDark: boolean, allowAtScrollTop = false): boolean {
     const ctx = this.ctx;
     if (!ctx) {
       this.hasContent = false;
@@ -175,7 +175,7 @@ export class ScrollBackdropProxy {
     if (
       mainRect.bottom <= bandRect.top ||
       mainRect.top >= bandRect.bottom ||
-      window.scrollY <= 1
+      (!allowAtScrollTop && window.scrollY <= 1)
     ) {
       this.hasContent = false;
       return false;

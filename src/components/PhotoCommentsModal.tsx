@@ -14,6 +14,11 @@ import {
   type PhotoComment,
 } from '../lib/photo-engagement';
 import { pixelAudio } from '../utils/sound';
+import {
+  LiquidGlassButton,
+  LiquidGlassInput,
+  LiquidGlassTextarea,
+} from './LiquidGlassControls';
 
 interface PhotoCommentsModalProps {
   photoId: string;
@@ -258,8 +263,9 @@ export const PhotoCommentsModal: React.FC<PhotoCommentsModalProps> = ({
               {content.length}/{MAX_CONTENT}
             </span>
           </div>
-          <input
+          <LiquidGlassInput
             type="text"
+            accent="sky"
             value={nickname}
             onChange={(event) => {
               setNickname(event.target.value);
@@ -267,11 +273,13 @@ export const PhotoCommentsModal: React.FC<PhotoCommentsModalProps> = ({
             }}
             maxLength={MAX_NICKNAME}
             placeholder="昵称"
-            className="pixel-input w-full px-3 py-2 font-mono text-base sm:text-xs"
+            className="rounded-xl"
+            inputClassName="py-2 text-base sm:text-xs"
             aria-label="昵称"
           />
-          <textarea
-            ref={contentRef}
+          <LiquidGlassTextarea
+            textareaRef={contentRef}
+            accent="sky"
             value={content}
             onChange={(event) => {
               setContent(event.target.value);
@@ -280,7 +288,7 @@ export const PhotoCommentsModal: React.FC<PhotoCommentsModalProps> = ({
             maxLength={MAX_CONTENT}
             rows={3}
             placeholder="写下你对这张照片的评价…"
-            className="pixel-input w-full resize-none px-3 py-2 font-mono text-base sm:text-xs"
+            textareaClassName="resize-none text-base sm:text-xs"
             aria-label="评价内容"
           />
           {formError && (
@@ -292,11 +300,14 @@ export const PhotoCommentsModal: React.FC<PhotoCommentsModalProps> = ({
             <span className="font-mono text-[9px] text-slate-500 dark:text-slate-400">
               昵称 + 内容
             </span>
-            <button
+            <LiquidGlassButton
               type="submit"
               data-custom-sound
+              accent="sky"
+              active
               disabled={submitting}
-              className="pixel-action-button flex items-center gap-1.5 border-2 border-sky-400/60 bg-sky-500/15 px-3 py-2 font-mono text-[11px] text-sky-700 disabled:opacity-50 dark:border-cyan-300/40 dark:bg-cyan-400/10 dark:text-cyan-200"
+              className="rounded-full px-3.5 py-2 font-mono text-[11px] font-semibold text-sky-700 disabled:opacity-50 dark:text-cyan-200"
+              contentClassName="gap-1.5"
             >
               {submitting ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -304,7 +315,7 @@ export const PhotoCommentsModal: React.FC<PhotoCommentsModalProps> = ({
                 <Send className="h-3.5 w-3.5" />
               )}
               提交评价
-            </button>
+            </LiquidGlassButton>
           </div>
         </form>
       </div>

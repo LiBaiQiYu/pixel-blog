@@ -10,7 +10,8 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import { LiquidPixelCard } from './LiquidPixelCard';
+import { TactileLiquidGlassCard } from './TactileLiquidGlassCard';
+import { LiquidGlassButton } from './LiquidGlassControls';
 import { TerminalPopup } from './TerminalPopup';
 
 type BrandKey =
@@ -501,34 +502,42 @@ export const GearShowcase: React.FC = () => {
         className="group block h-full w-full text-left transition-opacity duration-200 focus:outline-none"
         title="查看我的电子产品柜"
       >
-        <LiquidPixelCard
-          accent="emerald"
-          className="about-reveal flex h-full flex-col gap-2 p-4 sm:p-5 transition-transform group-hover:-translate-y-0.5"
+        <TactileLiquidGlassCard
+          accentRgb={[16, 185, 129]}
+          radius={20}
+          opticalReveal
+          revealOnView
+          revealDelayMs={200}
+          shockwave
+          className="about-reveal flex h-full flex-col transition-transform group-hover:-translate-y-0.5"
+          contentClassName="flex h-full flex-col"
         >
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <div className="font-mono text-[9px] tracking-wider text-emerald-600 dark:text-emerald-300">
-                GEAR / CABINET
+          <div className="flex h-full flex-col gap-2 p-4 sm:p-5">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <div className="font-mono text-[9px] tracking-wider text-emerald-600 dark:text-emerald-300">
+                  GEAR / CABINET
+                </div>
+                <h3 className="mt-1 text-sm font-bold text-slate-900 dark:text-white">
+                  我的电子产品柜
+                </h3>
               </div>
-              <h3 className="mt-1 text-sm font-bold text-slate-900 dark:text-white">
-                我的电子产品柜
-              </h3>
+              <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[9px] text-emerald-700 dark:text-emerald-300">
+                {DEVICES.length.toString().padStart(2, '0')}
+              </span>
             </div>
-            <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[9px] text-emerald-700 dark:text-emerald-300">
-              {DEVICES.length.toString().padStart(2, '0')}
+            <div className="flex items-center gap-1.5 text-sky-600 dark:text-cyan-300">
+              <Cpu className="h-3.5 w-3.5" />
+              GADGETS / HARDWARE
+            </div>
+            <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+              正在服役的手机、电脑、显示器与外设，以及那些留下深刻印象的设备。
+            </p>
+            <span className="mt-auto inline-flex items-center gap-1 font-mono text-[9px] text-slate-400 transition-colors group-hover:text-emerald-600 dark:group-hover:text-emerald-300">
+              CLICK TO OPEN →
             </span>
           </div>
-          <div className="flex items-center gap-1.5 text-sky-600 dark:text-cyan-300">
-            <Cpu className="h-3.5 w-3.5" />
-            GADGETS / HARDWARE
-          </div>
-          <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-            正在服役的手机、电脑、显示器与外设，以及那些留下深刻印象的设备。
-          </p>
-          <span className="mt-auto inline-flex items-center gap-1 font-mono text-[9px] text-slate-400 transition-colors group-hover:text-emerald-600 dark:group-hover:text-emerald-300">
-            CLICK TO OPEN →
-          </span>
-        </LiquidPixelCard>
+        </TactileLiquidGlassCard>
       </button>
 
       {(open || closing) &&
@@ -536,7 +545,7 @@ export const GearShowcase: React.FC = () => {
         createPortal(
           <>
             <div
-              className="fixed inset-0 z-[90] bg-slate-950/45"
+              className="fixed inset-0 z-[90] bg-slate-950/45 backdrop-blur-[3px]"
               style={{
                 opacity: backdropVisible ? 1 : 0,
                 transition: backdropVisible
@@ -550,7 +559,7 @@ export const GearShowcase: React.FC = () => {
               role="dialog"
               aria-modal
               aria-label="我的电子产品柜"
-              className="fixed overflow-hidden border border-emerald-400/30 bg-white/95 shadow-2xl shadow-emerald-950/30 backdrop-blur-xl dark:border-emerald-400/20 dark:bg-slate-950/95"
+              className="tg-surface fixed overflow-hidden border border-emerald-300/40 dark:border-emerald-300/20"
               style={{
                 left: box.left,
                 top: box.top,
@@ -578,15 +587,16 @@ export const GearShowcase: React.FC = () => {
                       </div>
                     </div>
                   </div>
-                  <button
+                  <LiquidGlassButton
                     type="button"
+                    accent="rose"
                     onClick={beginClose}
-                    className="shrink-0 rounded-lg border border-slate-200/80 p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:border-white/10 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
+                    className="h-8 w-8 shrink-0 rounded-full text-slate-500 hover:text-rose-500 dark:text-slate-300 dark:hover:text-rose-300"
                     aria-label="收起我的电子产品柜"
                     title="收起"
                   >
                     <X className="h-4 w-4" />
-                  </button>
+                  </LiquidGlassButton>
                 </div>
 
                 <div

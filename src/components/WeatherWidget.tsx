@@ -7,7 +7,8 @@ import {
   SlidersHorizontal,
   Wind,
 } from 'lucide-react';
-import { LiquidPixelCard } from './LiquidPixelCard';
+import { TactileLiquidGlassCard } from './TactileLiquidGlassCard';
+import { LiquidGlassButton, LiquidGlassTabs } from './LiquidGlassControls';
 import {
   getWeatherKind,
   getIntensityLabel,
@@ -226,7 +227,16 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
   );
 
   return (
-    <LiquidPixelCard accent="cyan" className="p-4 sm:p-5">
+    <TactileLiquidGlassCard
+      accentRgb={[56, 189, 248]}
+      radius={20}
+      origin="left"
+      opticalReveal
+      revealOnView
+      revealDelayMs={110}
+      shockwave
+    >
+      <div className="p-4 sm:p-5">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         {/* Current Weather */}
         <div className="flex items-center gap-3.5 min-w-0">
@@ -331,28 +341,33 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
             </span>
           )}
           <span className="whitespace-nowrap">更新于 {weather.updatedAt}</span>
-          <button
+          <LiquidGlassButton
             type="button"
+            accent="sky"
             onClick={onRequestLocation}
-            className="inline-flex items-center gap-1 whitespace-nowrap transition-colors hover:text-sky-500 dark:hover:text-cyan-300"
+            className="min-h-[34px] rounded-full px-3.5 py-1.5 font-mono text-[11px] text-slate-600 hover:text-sky-600 dark:text-slate-300 dark:hover:text-cyan-300"
+            contentClassName="gap-1.5 whitespace-nowrap"
             title="使用浏览器定位获取本地天气"
           >
-            <Crosshair className="w-3 h-3" />
+            <Crosshair className="w-3.5 h-3.5" />
             {status === 'live' ? '重新定位' : '使用我的位置'}
-          </button>
-          <button
+          </LiquidGlassButton>
+          <LiquidGlassButton
             type="button"
+            accent="sky"
+            active={Boolean(showPreview || previewKind)}
             onClick={() => setShowPreview((prev) => !prev)}
-            className={`inline-flex items-center gap-1 whitespace-nowrap transition-colors ${
+            className={`min-h-[34px] rounded-full px-3.5 py-1.5 font-mono text-[11px] ${
               showPreview || previewKind
-                ? 'text-sky-500 dark:text-cyan-300'
-                : 'hover:text-sky-500 dark:hover:text-cyan-300'
+                ? 'text-sky-600 dark:text-cyan-300'
+                : 'text-slate-600 hover:text-sky-600 dark:text-slate-300 dark:hover:text-cyan-300'
             }`}
+            contentClassName="gap-1.5 whitespace-nowrap"
             title="临时预览所有天气背景效果"
           >
-            <SlidersHorizontal className="w-3 h-3" />
+            <SlidersHorizontal className="w-3.5 h-3.5" />
             效果预览
-          </button>
+          </LiquidGlassButton>
         </div>
       </div>
 
@@ -362,30 +377,34 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
           <span className="text-[10px] font-mono text-slate-400 dark:text-slate-500 mr-1">
             背景效果:
           </span>
-          <button
+          <LiquidGlassButton
             type="button"
+            accent="sky"
+            active={!previewKind}
             onClick={() => onSetPreviewKind(null)}
-            className={`px-2 py-0.5 rounded-lg text-[11px] font-mono transition-all border ${
+            className={`min-h-[34px] px-3.5 py-1.5 rounded-full text-[11px] font-mono ${
               !previewKind
-                ? 'bg-sky-500 text-white border-sky-500 font-semibold'
-                : 'bg-white/40 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 border-slate-300/60 dark:border-white/10 hover:border-sky-400/50'
+                ? 'text-sky-700 dark:text-cyan-200 font-semibold'
+                : 'text-slate-600 dark:text-slate-300'
             }`}
           >
             自动（实况）
-          </button>
+          </LiquidGlassButton>
           {WEATHER_KIND_OPTIONS.map((option) => (
-            <button
+            <LiquidGlassButton
               key={option.kind}
               type="button"
+              accent="sky"
+              active={previewKind === option.kind}
               onClick={() => onSetPreviewKind(option.kind)}
-              className={`px-2 py-0.5 rounded-lg text-[11px] font-mono transition-all border ${
+              className={`min-h-[34px] px-3.5 py-1.5 rounded-full text-[11px] font-mono ${
                 previewKind === option.kind
-                  ? 'bg-sky-500 text-white border-sky-500 font-semibold'
-                  : 'bg-white/40 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 border-slate-300/60 dark:border-white/10 hover:border-sky-400/50'
+                  ? 'text-sky-700 dark:text-cyan-200 font-semibold'
+                  : 'text-slate-600 dark:text-slate-300'
               }`}
             >
               {option.label}
-            </button>
+            </LiquidGlassButton>
           ))}
         </div>
       )}
@@ -426,26 +445,24 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
           <span className="text-[10px] font-mono text-slate-400 dark:text-slate-500 mr-1">
             强度:
           </span>
-          {WEATHER_INTENSITY_LEVELS.map((level) => (
-            <button
-              key={level.value}
-              type="button"
-              onClick={() => onSetPreviewIntensity(level.value)}
-              className={`px-2 py-0.5 rounded-lg text-[11px] font-mono transition-all border ${
-                previewIntensity === level.value
-                  ? 'bg-pink-500 text-white border-pink-500 font-semibold'
-                  : 'bg-white/40 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 border-slate-300/60 dark:border-white/10 hover:border-pink-400/50'
-              }`}
-              title={`强度 ${level.value}`}
-            >
-              {level.label}
-            </button>
-          ))}
+          <LiquidGlassTabs
+            ariaLabel="天气强度选择"
+            accent="fuchsia"
+            value={String(previewIntensity ?? 1)}
+            onChange={(val) => onSetPreviewIntensity(Number(val))}
+            options={WEATHER_INTENSITY_LEVELS.map((level) => ({
+              id: String(level.value),
+              label: level.label,
+              title: `强度 ${level.value}`,
+            }))}
+            tabClassName="px-4 py-2 text-xs"
+          />
           <span className="text-[10px] font-mono text-slate-400 dark:text-slate-500 ml-1">
             影响雨量、水花、雪花密度与积雪层次等
           </span>
         </div>
       )}
-    </LiquidPixelCard>
+      </div>
+    </TactileLiquidGlassCard>
   );
 };

@@ -36,6 +36,8 @@ import {
 } from './PhotoSlideContent';
 import { PhotoCommentsModal } from './PhotoCommentsModal';
 import { PhotoInfoPanel } from './PhotoInfoPanel';
+import { LiquidGlassBar, LiquidGlassButton } from './LiquidGlassControls';
+import { TactileLiquidGlassCard } from './TactileLiquidGlassCard';
 import { pixelAudio } from '../utils/sound';
 
 interface PhotoSwiperDetailProps {
@@ -60,9 +62,19 @@ export const PhotoSwiperDetail: React.FC<PhotoSwiperDetailProps> = ({
   const [activeIndex, setActiveIndex] = useState(initialIndex);
   const [zoomScale, setZoomScale] = useState(1);
   const [zoomReady, setZoomReady] = useState(false);
-  const [infoOpen, setInfoOpen] = useState(() =>
+  const [isDesktop, setIsDesktop] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
   );
+  const [infoOpen, setInfoOpen] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const sync = () => setIsDesktop(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
   const [infoClosing, setInfoClosing] = useState(false);
   const [closing, setClosing] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(false);
@@ -240,15 +252,19 @@ export const PhotoSwiperDetail: React.FC<PhotoSwiperDetailProps> = ({
     };
   }, []);
 
+  const finishInfoClose = useCallback(() => {
+    if (infoTimerRef.current) window.clearTimeout(infoTimerRef.current);
+    infoTimerRef.current = null;
+    setInfoOpen(false);
+    setInfoClosing(false);
+  }, []);
+
   const toggleInfo = () => {
-    if (infoOpen) {
+    if (infoOpen && !infoClosing) {
       setInfoClosing(true);
       pixelAudio.playInfoClose();
       if (infoTimerRef.current) window.clearTimeout(infoTimerRef.current);
-      infoTimerRef.current = window.setTimeout(() => {
-        setInfoOpen(false);
-        setInfoClosing(false);
-      }, 320);
+      infoTimerRef.current = window.setTimeout(finishInfoClose, 260);
     } else {
       if (infoTimerRef.current) window.clearTimeout(infoTimerRef.current);
       setInfoClosing(false);
@@ -346,6 +362,11 @@ export const PhotoSwiperDetail: React.FC<PhotoSwiperDetailProps> = ({
         closeReactions();
         return;
       }
+      if (event.key === 'Escape' && infoOpen && !infoClosing) {
+        event.preventDefault();
+        toggleInfo();
+        return;
+      }
       if (reactionsOpen) return;
       if (event.key === 'Escape') {
         closeViewer();
@@ -364,7 +385,7 @@ export const PhotoSwiperDetail: React.FC<PhotoSwiperDetailProps> = ({
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [commentsOpen, onClose, reactionsOpen, zoomReady]);
+  }, [commentsOpen, infoClosing, infoOpen, onClose, reactionsOpen, zoomReady]);
 
   const handleViewportClick = (event: React.MouseEvent<HTMLDivElement>) => {
     const swiper = swiperRef.current;
@@ -399,140 +420,155 @@ export const PhotoSwiperDetail: React.FC<PhotoSwiperDetailProps> = ({
         theme === 'dark' ? 'bg-slate-950/95' : 'bg-slate-50/95'
       }`}
     >
-      <div
-        className={`flex h-14 shrink-0 items-center justify-between gap-2 border-b px-2 backdrop-blur-xl sm:px-4 ${
-          theme === 'dark'
-            ? 'border-white/10 bg-slate-950/70'
-            : 'border-slate-300/60 bg-white/75'
-        }`}
-      >
-        <div className="flex min-w-0 items-center gap-2">
-          <button
-            type="button"
-            onClick={closeViewer}
-            className="rounded-lg p-2 text-slate-700 liquid-pill hover:text-rose-500 dark:text-slate-200"
-            title="关闭 (Esc)"
-          >
-            <X className="h-4 w-4" />
-          </button>
-          <span className="whitespace-nowrap rounded border border-sky-400/20 bg-sky-500/10 px-2 py-0.5 font-mono text-[10px] text-sky-700 dark:border-white/10 dark:bg-white/5 dark:text-cyan-300">
-            {activeIndex + 1} / {photos.length}
-          </span>
-          <span
-            className="inline-flex items-center gap-1 px-1.5 py-0.5 font-mono text-[10px] text-slate-500 dark:text-slate-400"
-            title="查看次数"
-          >
-            <Eye className="h-3 w-3 text-sky-500 dark:text-cyan-300" />
-            <span className="tabular-nums">
-              {photoViews === null
-                ? '--'
-                : photoViews.toLocaleString('zh-CN')}
-            </span>
-          </span>
-          <span className="hidden truncate font-mono text-xs text-slate-600 dark:text-slate-300 md:block">
-            {activePhoto.title}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => zoomBy(-0.25)}
-            disabled={!zoomReady}
-            className="hidden rounded-lg p-2 text-slate-700 liquid-pill disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-200 sm:flex"
-            title="缩小 (-)"
-          >
-            <Minus className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={resetZoom}
-            className="flex min-w-[3.2rem] items-center justify-center gap-1 rounded-lg px-2 py-1 font-mono text-[10px] text-slate-600 liquid-pill dark:text-slate-300"
-            title="重置缩放 (双击)"
-          >
-            <Maximize className="h-3 w-3" />
-            {Math.round(zoomScale * 100)}%
-          </button>
-          <button
-            type="button"
-            onClick={() => zoomBy(0.25)}
-            disabled={!zoomReady}
-            className="hidden rounded-lg p-2 text-slate-700 liquid-pill disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-200 sm:flex"
-            title="放大 (+)"
-          >
-            <Plus className="h-4 w-4" />
-          </button>
-
-          <button
-            type="button"
-            data-custom-sound
-            onClick={() => void handleShare()}
-            className={`flex items-center rounded-lg p-2 font-mono text-[10px] liquid-pill transition-colors duration-200 ${
-              shareFeedback === 'copied'
-                ? 'share-button-copied bg-emerald-500/15 text-emerald-600 dark:bg-emerald-400/15 dark:text-emerald-200'
-                : shareFeedback === 'failed'
-                  ? 'share-button-copied bg-rose-500/15 text-rose-600 dark:bg-rose-400/15 dark:text-rose-200'
-                  : 'text-slate-700 hover:text-sky-600 dark:text-slate-200 dark:hover:text-cyan-300'
-            }`}
-            title={
-              shareFeedback === 'copied'
-                ? '图片链接已复制'
-                : shareFeedback === 'failed'
-                  ? '复制失败，请手动复制地址栏'
-                  : '分享图片'
-            }
-            aria-label={
-              shareFeedback === 'copied'
-                ? '图片链接已复制'
-                : shareFeedback === 'failed'
-                  ? '复制失败'
-                  : '分享图片'
-            }
-          >
-            {shareFeedback === 'copied' ? (
-              <Check className="share-copy-icon h-4 w-4" />
-            ) : shareFeedback === 'failed' ? (
-              <X className="share-copy-icon h-4 w-4" />
-            ) : (
-              <Share2 className="h-4 w-4" />
-            )}
-            <span
-              className={`share-copy-label overflow-hidden whitespace-nowrap text-[9px] ${
-                shareFeedback ? 'share-copy-label-visible' : ''
-              }`}
+      <div className="shrink-0 px-3 pt-3 sm:px-4 sm:pt-3">
+        <LiquidGlassBar className="px-3 py-2 sm:px-4 sm:py-2.5">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
+            <LiquidGlassButton
+              type="button"
+              accent="rose"
+              onClick={closeViewer}
+              className="h-9 w-9 shrink-0 rounded-full text-slate-700 hover:text-rose-500 dark:text-slate-200 dark:hover:text-rose-300"
+              title="关闭 (Esc)"
+              aria-label="关闭 (Esc)"
             >
-              {shareFeedback === 'copied'
-                ? '已复制'
-                : shareFeedback === 'failed'
-                  ? '复制失败'
-                  : ''}
+              <X className="h-4 w-4" />
+            </LiquidGlassButton>
+            <span className="whitespace-nowrap rounded-full border border-sky-400/25 bg-sky-500/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-sky-700 dark:border-cyan-300/20 dark:bg-cyan-400/10 dark:text-cyan-200">
+              {activeIndex + 1} / {photos.length}
             </span>
-            <span className="sr-only" role="status" aria-live="polite">
-              {shareFeedback === 'copied'
-                ? '图片链接已复制'
-                : shareFeedback === 'failed'
-                  ? '复制失败'
-                  : ''}
+            <span
+              className="inline-flex items-center gap-1 px-1.5 py-0.5 font-mono text-[11px] text-slate-500 dark:text-slate-300"
+              title="查看次数"
+            >
+              <Eye className="h-3.5 w-3.5 text-sky-500 dark:text-cyan-300" />
+              <span className="tabular-nums">
+                {photoViews === null
+                  ? '--'
+                  : photoViews.toLocaleString('zh-CN')}
+              </span>
             </span>
-          </button>
+            <span className="hidden truncate font-mono text-xs font-medium text-slate-700 dark:text-slate-200 md:block">
+              {activePhoto.title}
+            </span>
+          </div>
 
-          <button
-            type="button"
-            onClick={toggleInfo}
-            className={`rounded-lg p-2 liquid-pill ${
-              infoOpen
-                ? 'text-sky-600 dark:text-cyan-300'
-                : 'text-slate-600 dark:text-slate-300'
-            }`}
-            title="照片信息"
-          >
-            <Info className="h-4 w-4" />
-          </button>
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <LiquidGlassButton
+              type="button"
+              accent="neutral"
+              onClick={() => zoomBy(-0.25)}
+              disabled={!zoomReady}
+              className="hidden h-9 w-9 rounded-full text-slate-700 disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-200 sm:inline-flex"
+              title="缩小 (-)"
+              aria-label="缩小"
+            >
+              <Minus className="h-4 w-4" />
+            </LiquidGlassButton>
+            <LiquidGlassButton
+              type="button"
+              accent="neutral"
+              onClick={resetZoom}
+              className="h-9 min-w-[4.5rem] rounded-full px-3.5 font-mono text-xs font-semibold text-slate-700 dark:text-slate-200"
+              contentClassName="gap-1.5"
+              title="重置缩放 (双击)"
+            >
+              <Maximize className="h-3.5 w-3.5" />
+              {Math.round(zoomScale * 100)}%
+            </LiquidGlassButton>
+            <LiquidGlassButton
+              type="button"
+              accent="neutral"
+              onClick={() => zoomBy(0.25)}
+              disabled={!zoomReady}
+              className="hidden h-9 w-9 rounded-full text-slate-700 disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-200 sm:inline-flex"
+              title="放大 (+)"
+              aria-label="放大"
+            >
+              <Plus className="h-4 w-4" />
+            </LiquidGlassButton>
 
-        </div>
+            <LiquidGlassButton
+              type="button"
+              data-custom-sound
+              accent={
+                shareFeedback === 'copied'
+                  ? 'emerald'
+                  : shareFeedback === 'failed'
+                    ? 'rose'
+                    : 'sky'
+              }
+              active={Boolean(shareFeedback)}
+              onClick={() => void handleShare()}
+              className={`h-9 rounded-full px-3 font-mono text-xs ${
+                shareFeedback === 'copied'
+                  ? 'share-button-copied text-emerald-600 dark:text-emerald-200'
+                  : shareFeedback === 'failed'
+                    ? 'share-button-copied text-rose-600 dark:text-rose-200'
+                    : 'text-slate-700 hover:text-sky-600 dark:text-slate-200 dark:hover:text-cyan-300'
+              }`}
+              contentClassName="gap-1.5"
+              title={
+                shareFeedback === 'copied'
+                  ? '图片链接已复制'
+                  : shareFeedback === 'failed'
+                    ? '复制失败，请手动复制地址栏'
+                    : '分享图片'
+              }
+              aria-label={
+                shareFeedback === 'copied'
+                  ? '图片链接已复制'
+                  : shareFeedback === 'failed'
+                    ? '复制失败'
+                    : '分享图片'
+              }
+            >
+              {shareFeedback === 'copied' ? (
+                <Check className="share-copy-icon h-4 w-4" />
+              ) : shareFeedback === 'failed' ? (
+                <X className="share-copy-icon h-4 w-4" />
+              ) : (
+                <Share2 className="h-4 w-4" />
+              )}
+              <span
+                className={`share-copy-label overflow-hidden whitespace-nowrap text-[11px] ${
+                  shareFeedback ? 'share-copy-label-visible' : ''
+                }`}
+              >
+                {shareFeedback === 'copied'
+                  ? '已复制'
+                  : shareFeedback === 'failed'
+                    ? '复制失败'
+                    : ''}
+              </span>
+              <span className="sr-only" role="status" aria-live="polite">
+                {shareFeedback === 'copied'
+                  ? '图片链接已复制'
+                  : shareFeedback === 'failed'
+                    ? '复制失败'
+                    : ''}
+              </span>
+            </LiquidGlassButton>
+
+            <LiquidGlassButton
+              type="button"
+              accent="sky"
+              active={infoOpen && !infoClosing}
+              onClick={toggleInfo}
+              className={`h-9 w-9 rounded-full ${
+                infoOpen && !infoClosing
+                  ? 'text-sky-600 dark:text-cyan-300'
+                  : 'text-slate-600 dark:text-slate-300'
+              }`}
+              title="照片信息"
+              aria-label="照片信息"
+            >
+              <Info className="h-4 w-4" />
+            </LiquidGlassButton>
+          </div>
+        </LiquidGlassBar>
       </div>
 
-      <div className="flex min-h-0 flex-1">
+      <div className="relative flex min-h-0 flex-1 overflow-hidden">
         <div
           ref={stageRef}
           className="group relative min-h-0 flex-1 overflow-hidden"
@@ -620,15 +656,24 @@ export const PhotoSwiperDetail: React.FC<PhotoSwiperDetailProps> = ({
               <div
                 role="dialog"
                 aria-label="图片表态"
-                className={`photo-reaction-popover absolute bottom-[calc(100%+10px)] right-0 w-[300px] max-w-[calc(100vw-2rem)] border-2 border-pink-400/45 bg-white/95 p-3 shadow-[5px_5px_0_0_rgba(219,39,119,0.2)] backdrop-blur-xl dark:border-fuchsia-300/30 dark:bg-slate-950/95 dark:shadow-[5px_5px_0_0_rgba(244,114,182,0.14)] ${
-                  reactionsClosing ? 'photo-reaction-popover-exit' : ''
-                }`}
+                className="absolute bottom-[calc(100%+12px)] right-0 w-[308px] max-w-[calc(100vw-2rem)]"
               >
-                <PhotoReactions photoId={activePhoto.id} />
+                <TactileLiquidGlassCard
+                  visible={!reactionsClosing}
+                  accentRgb={[236, 72, 153]}
+                  radius={20}
+                  origin="right"
+                  opticalReveal
+                  shockwave
+                >
+                  <div className="p-3.5">
+                    <PhotoReactions photoId={activePhoto.id} />
+                  </div>
+                </TactileLiquidGlassCard>
               </div>
             )}
 
-            <div className="flex items-end justify-end gap-2">
+            <div className="flex items-end justify-end gap-2.5">
               <div
                 className={`photo-action-dock-item ${
                   zoomScale <= 1.01
@@ -640,19 +685,22 @@ export const PhotoSwiperDetail: React.FC<PhotoSwiperDetailProps> = ({
                     zoomScale <= 1.01 ? '0ms' : '90ms',
                 } as React.CSSProperties}
               >
-                <button
+                <LiquidGlassButton
                   type="button"
                   data-custom-sound
+                  accent="sky"
+                  active={commentsOpen}
                   onClick={() => {
                     pixelAudio.playCommentOpen();
                     closeReactions();
                     setCommentsOpen(true);
                   }}
-                  className={`relative flex items-center gap-1.5 border-2 border-sky-400/50 bg-white/80 px-3 py-2 font-mono text-[10px] text-sky-700 shadow-[3px_3px_0_0_rgba(2,132,199,0.2)] backdrop-blur-md transition-[opacity,transform] duration-150 hover:border-cyan-400 dark:border-cyan-300/30 dark:bg-slate-950/80 dark:text-cyan-200 dark:shadow-[3px_3px_0_0_rgba(56,189,248,0.14)] ${
+                  className={`min-h-[38px] rounded-full px-3.5 sm:px-4 py-2 font-mono text-xs font-semibold text-sky-700 dark:text-cyan-200 transition-opacity duration-150 ${
                     commentsOpen
                       ? 'opacity-100'
-                      : 'opacity-70 hover:opacity-100 focus-visible:opacity-100'
+                      : 'opacity-90 hover:opacity-100 focus-visible:opacity-100'
                   }`}
+                  contentClassName="gap-1.5"
                   title="查看评价"
                   aria-label="查看评价"
                   tabIndex={zoomScale > 1.01 ? -1 : undefined}
@@ -660,11 +708,11 @@ export const PhotoSwiperDetail: React.FC<PhotoSwiperDetailProps> = ({
                   <MessageSquare className="h-4 w-4" />
                   <span className="hidden sm:inline">评价</span>
                   {photoCommentCount > 0 && (
-                    <span className="absolute -right-1.5 -top-1.5 min-w-[16px] border border-sky-400/50 bg-sky-500 px-1 text-center font-mono text-[8px] leading-[14px] text-white dark:border-cyan-300/30 dark:bg-cyan-400 dark:text-slate-950">
+                    <span className="ml-0.5 rounded-full bg-sky-500 px-1.5 py-0.5 font-mono text-[9px] leading-none text-white dark:bg-cyan-400 dark:text-slate-950">
                       {photoCommentCount > 99 ? '99+' : photoCommentCount}
                     </span>
                   )}
-                </button>
+                </LiquidGlassButton>
               </div>
 
               <div
@@ -678,15 +726,18 @@ export const PhotoSwiperDetail: React.FC<PhotoSwiperDetailProps> = ({
                     zoomScale <= 1.01 ? '120ms' : '0ms',
                 } as React.CSSProperties}
               >
-                <button
+                <LiquidGlassButton
                   type="button"
                   data-custom-sound
+                  accent="fuchsia"
+                  active={reactionsOpen && !reactionsClosing}
                   onClick={toggleReactions}
-                  className={`flex items-center gap-1.5 border-2 border-pink-400/45 bg-white/80 px-3 py-2 font-mono text-[10px] text-pink-700 shadow-[3px_3px_0_0_rgba(219,39,119,0.2)] backdrop-blur-md transition-[opacity,transform] duration-150 hover:border-fuchsia-400 dark:border-fuchsia-300/30 dark:bg-slate-950/80 dark:text-fuchsia-200 dark:shadow-[3px_3px_0_0_rgba(244,114,182,0.14)] ${
+                  className={`min-h-[38px] rounded-full px-3.5 sm:px-4 py-2 font-mono text-xs font-semibold text-pink-700 dark:text-fuchsia-200 transition-opacity duration-150 ${
                     reactionsOpen
                       ? 'opacity-100'
-                      : 'opacity-70 hover:opacity-100 focus-visible:opacity-100'
+                      : 'opacity-90 hover:opacity-100 focus-visible:opacity-100'
                   }`}
+                  contentClassName="gap-1.5"
                   title="选择表态"
                   aria-label="选择表态"
                   aria-expanded={reactionsOpen}
@@ -694,50 +745,81 @@ export const PhotoSwiperDetail: React.FC<PhotoSwiperDetailProps> = ({
                 >
                   <Smile className="h-4 w-4" />
                   <span className="hidden sm:inline">表态</span>
-                </button>
+                </LiquidGlassButton>
               </div>
             </div>
           </div>
         </div>
 
-        {infoOpen && (
-          <aside
-            className={`hidden w-[380px] shrink-0 flex-col overflow-y-auto border-l p-5 backdrop-blur-2xl lg:flex ${
-              infoClosing ? 'photo-info-exit' : 'photo-info-enter'
-            } ${
-              theme === 'dark'
-                ? 'border-white/10 bg-slate-950/60'
-                : 'border-slate-300/60 bg-white/60'
-            }`}
-          >
-            <PhotoInfoPanel photo={activePhoto} theme={theme} />
-          </aside>
+        {infoOpen && isDesktop && (
+          <>
+            <div
+              className="absolute inset-0 z-30"
+              onClick={() => {
+                if (!infoClosing) toggleInfo();
+              }}
+              aria-hidden="true"
+            />
+            <aside
+              role="dialog"
+              aria-label="照片信息"
+              className={`absolute inset-y-3 right-4 z-40 flex w-[388px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border backdrop-blur-2xl shadow-xl ${
+                infoClosing ? 'photo-info-exit' : 'photo-info-enter'
+              } ${
+                theme === 'dark'
+                  ? 'border-white/15 bg-slate-950/78 shadow-black/45'
+                  : 'border-slate-200/80 bg-white/80 shadow-slate-900/12'
+              }`}
+            >
+              <div className="flex shrink-0 items-center justify-between border-b border-slate-200/70 px-5 py-3 dark:border-white/10">
+                <span className="font-pixel text-[10px] text-sky-600 dark:text-cyan-300">
+                  PHOTO INFO // 照片信息
+                </span>
+                <LiquidGlassButton
+                  type="button"
+                  accent="rose"
+                  onClick={toggleInfo}
+                  className="h-8 w-8 rounded-full text-slate-600 hover:text-rose-500 dark:text-slate-300 dark:hover:text-rose-300"
+                  title="关闭照片信息 (Esc)"
+                  aria-label="关闭照片信息"
+                >
+                  <X className="h-4 w-4" />
+                </LiquidGlassButton>
+              </div>
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5">
+                <PhotoInfoPanel photo={activePhoto} theme={theme} />
+              </div>
+            </aside>
+          </>
         )}
       </div>
 
-      {infoOpen && (
+      {infoOpen && !isDesktop && (
         <div
-          className={`absolute inset-x-0 bottom-0 top-14 z-20 flex flex-col rounded-t-2xl border-t backdrop-blur-2xl lg:hidden ${
+          role="dialog"
+          aria-label="照片信息"
+          className={`absolute inset-x-3 bottom-3 top-[4.75rem] z-20 flex flex-col overflow-hidden rounded-2xl border backdrop-blur-2xl shadow-xl ${
             infoClosing ? 'photo-info-exit' : 'photo-info-enter'
           } ${
             theme === 'dark'
-              ? 'border-white/15 bg-slate-950/95'
-              : 'border-slate-300/70 bg-white/95'
+              ? 'border-white/15 bg-slate-950/88 shadow-black/50'
+              : 'border-slate-200/80 bg-white/88 shadow-slate-900/15'
           }`}
         >
           <div className="flex shrink-0 items-center justify-between border-b border-slate-200/70 px-4 py-3 dark:border-white/10">
             <span className="font-pixel text-[10px] text-sky-600 dark:text-cyan-300">
               PHOTO INFO // 照片信息
             </span>
-            <button
+            <LiquidGlassButton
               type="button"
+              accent="rose"
               onClick={toggleInfo}
-              className="pixel-icon-button flex h-8 w-8 items-center justify-center border-2 border-slate-300/70 bg-white/80 text-slate-600 hover:border-rose-400/50 hover:text-rose-500 dark:border-white/15 dark:bg-slate-900/80 dark:text-slate-300 dark:hover:text-rose-300"
+              className="h-8 w-8 rounded-full text-slate-600 hover:text-rose-500 dark:text-slate-300 dark:hover:text-rose-300"
               title="关闭照片信息"
               aria-label="关闭照片信息"
             >
               <X className="h-4 w-4" />
-            </button>
+            </LiquidGlassButton>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
             <PhotoInfoPanel photo={activePhoto} theme={theme} />

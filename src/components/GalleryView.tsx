@@ -16,6 +16,7 @@ import {
 import { useLiveVideo } from '../hooks/useLiveVideo';
 import { LiveProgressRing } from './LiveProgressRing';
 import { PhotoSwiperDetail } from './PhotoSwiperDetail';
+import { LiquidGlassTabs } from './LiquidGlassControls';
 import { GALLERY_CATEGORIES, GALLERY_PHOTOS } from '../data/gallery';
 import type { GalleryPhoto } from '../types/gallery';
 import type { ThemeMode } from '../types/blog';
@@ -509,49 +510,46 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          <div className="flex items-center rounded-lg border border-slate-300/60 bg-white/40 p-0.5 dark:border-white/10 dark:bg-slate-900/50">
-            <button
-              type="button"
-              onClick={() => setDisplayMode('grid')}
-              aria-pressed={displayMode === 'grid'}
-              className={`flex items-center gap-1 rounded-md px-2 py-1 font-mono text-[11px] transition-colors ${
-                displayMode === 'grid'
-                  ? 'bg-sky-500 text-white shadow-sm shadow-sky-500/20'
-                  : 'text-slate-600 hover:bg-slate-200/60 dark:text-slate-300 dark:hover:bg-white/5'
-              }`}
-            >
-              <LayoutGrid className="h-3 w-3" />
-              图集
-            </button>
-            <button
-              type="button"
-              onClick={() => setDisplayMode('map')}
-              aria-pressed={displayMode === 'map'}
-              className={`flex items-center gap-1 rounded-md px-2 py-1 font-mono text-[11px] transition-colors ${
-                displayMode === 'map'
-                  ? 'bg-sky-500 text-white shadow-sm shadow-sky-500/20'
-                  : 'text-slate-600 hover:bg-slate-200/60 dark:text-slate-300 dark:hover:bg-white/5'
-              }`}
-            >
-              <MapIcon className="h-3 w-3" />
-              地图
-            </button>
-          </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <LiquidGlassTabs
+            value={displayMode}
+            onChange={(mode) => setDisplayMode(mode)}
+            ariaLabel="画廊显示模式"
+            accent="sky"
+            tabClassName="px-4 py-2 font-mono text-xs"
+            options={[
+              {
+                id: 'grid',
+                label: (
+                  <>
+                    <LayoutGrid className="h-3.5 w-3.5" />
+                    图集
+                  </>
+                ),
+              },
+              {
+                id: 'map',
+                label: (
+                  <>
+                    <MapIcon className="h-3.5 w-3.5" />
+                    地图
+                  </>
+                ),
+              },
+            ]}
+          />
 
-          {GALLERY_CATEGORIES.map((category) => (
-            <button
-              key={category}
-              onClick={() => changeCategory(category)}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-mono transition-all border ${
-                activeCategory === category
-                  ? 'bg-sky-500 text-white border-sky-500 font-semibold shadow-sm shadow-sky-500/20'
-                  : 'bg-white/40 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 border-slate-300/60 dark:border-white/10 hover:border-sky-400/50'
-              }`}
-            >
-              {category}
-            </button>
-          ))}
+          <LiquidGlassTabs
+            value={activeCategory}
+            onChange={(category) => changeCategory(category)}
+            ariaLabel="画廊分类筛选"
+            accent="sky"
+            tabClassName="px-4 py-2 font-mono text-xs"
+            options={GALLERY_CATEGORIES.map((category) => ({
+              id: category,
+              label: category,
+            }))}
+          />
         </div>
       </div>
 

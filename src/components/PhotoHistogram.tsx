@@ -20,78 +20,99 @@ const LEGEND = [
   { label: 'B', color: '#3B9AFF' },
 ];
 
+const histogramCache = new Map<string, HistogramDataCompressed>();
+
 export const PhotoHistogram: React.FC<PhotoHistogramProps> = ({
   thumbnailUrl,
   theme,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const cachedInitial = histogramCache.get(thumbnailUrl) ?? null;
   const [histogram, setHistogram] =
-    useState<HistogramDataCompressed | null>(null);
-  const [loading, setLoading] = useState(true);
+    useState<HistogramDataCompressed | null>(cachedInitial);
+  const [loading, setLoading] = useState(!cachedInitial);
   const [error, setError] = useState(false);
   const isDark = theme === 'dark';
 
   useEffect(() => {
+    const cached = histogramCache.get(thumbnailUrl);
+    if (cached) {
+      setHistogram(cached);
+      setLoading(false);
+      setError(false);
+      return;
+    }
+
     let cancelled = false;
+    let image: HTMLImageElement | null = null;
     setLoading(true);
     setError(false);
     setHistogram(null);
 
-    const image = new Image();
-    image.crossOrigin = 'anonymous';
-
-    try {
-      const url = new URL(thumbnailUrl, window.location.origin);
-      url.searchParams.set('_cors', Date.now().toString());
-      image.src = url.toString();
-    } catch {
-      setLoading(false);
-      setError(true);
-      return;
-    }
-
-    image.onload = () => {
+    // Defer decode + pixel scan slightly so panel opening animation runs at 60fps
+    const deferTimer = window.setTimeout(() => {
       if (cancelled) return;
+      image = new Image();
+      image.crossOrigin = 'anonymous';
 
-      const canvas = document.createElement('canvas');
-      const context = canvas.getContext('2d');
-      if (!context) {
+      try {
+        const url = new URL(thumbnailUrl, window.location.origin);
+        url.searchParams.set('_cors', '1');
+        image.src = url.toString();
+      } catch {
         setLoading(false);
         setError(true);
         return;
       }
 
-      const sourceWidth = image.naturalWidth || image.width || 1;
-      const sourceHeight = image.naturalHeight || image.height || 1;
-      const scale = 360 / Math.max(sourceWidth, sourceHeight);
-      const width = Math.max(1, Math.floor(sourceWidth * scale));
-      const height = Math.max(1, Math.floor(sourceHeight * scale));
+      image.onload = () => {
+        if (cancelled || !image) return;
 
-      canvas.width = width;
-      canvas.height = height;
-      context.drawImage(image, 0, 0, width, height);
+        const canvas = document.createElement('canvas');
+        const context = canvas.getContext('2d');
+        if (!context) {
+          setLoading(false);
+          setError(true);
+          return;
+        }
 
-      try {
-        const imageData = context.getImageData(0, 0, width, height);
-        setHistogram(calculateHistogramCompressed(imageData));
-      } catch {
-        setError(true);
-      } finally {
+        const sourceWidth = image.naturalWidth || image.width || 1;
+        const sourceHeight = image.naturalHeight || image.height || 1;
+        const scale = 280 / Math.max(sourceWidth, sourceHeight);
+        const width = Math.max(1, Math.floor(sourceWidth * scale));
+        const height = Math.max(1, Math.floor(sourceHeight * scale));
+
+        canvas.width = width;
+        canvas.height = height;
+        context.drawImage(image, 0, 0, width, height);
+
+        try {
+          const imageData = context.getImageData(0, 0, width, height);
+          const computed = calculateHistogramCompressed(imageData);
+          histogramCache.set(thumbnailUrl, computed);
+          setHistogram(computed);
+        } catch {
+          setError(true);
+        } finally {
+          setLoading(false);
+        }
+      };
+
+      image.onerror = () => {
+        if (cancelled) return;
         setLoading(false);
-      }
-    };
-
-    image.onerror = () => {
-      if (cancelled) return;
-      setLoading(false);
-      setError(true);
-    };
+        setError(true);
+      };
+    }, 240);
 
     return () => {
       cancelled = true;
-      image.onload = null;
-      image.onerror = null;
-      image.src = '';
+      window.clearTimeout(deferTimer);
+      if (image) {
+        image.onload = null;
+        image.onerror = null;
+        image.src = '';
+      }
     };
   }, [thumbnailUrl]);
 

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { lazy, Suspense, useId, useMemo } from 'react';
+import React, { lazy, Suspense, useEffect, useId, useMemo, useState } from 'react';
 import { Camera, MapPin } from 'lucide-react';
 import type { ThemeMode } from '../types/blog';
 import type { GalleryPhoto } from '../types/gallery';
@@ -215,6 +215,17 @@ export const PhotoInfoPanel: React.FC<PhotoInfoPanelProps> = ({
       ? { lat: photo.lat, lon: photo.lon }
       : null;
 
+  // Defer heavy Mapbox GL WebGL initialization until after the info panel reveal settles
+  const [mapReady, setMapReady] = useState(false);
+  useEffect(() => {
+    if (!coords) {
+      setMapReady(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setMapReady(true), 380);
+    return () => window.clearTimeout(timer);
+  }, [coords !== null]);
+
   const sections = useMemo(() => {
     const base = photo.meta.sections?.length
       ? photo.meta.sections
@@ -270,17 +281,22 @@ export const PhotoInfoPanel: React.FC<PhotoInfoPanelProps> = ({
 
       {(coords || photo.locationName) && (
         <div className="space-y-2">
-          {coords && (
-            <Suspense
-              fallback={
-                <div className="flex h-[150px] items-center justify-center rounded-xl border border-slate-300/60 bg-slate-100/60 font-mono text-[10px] text-slate-400 dark:border-white/15 dark:bg-slate-900/50">
-                  LOADING MAP...
-                </div>
-              }
-            >
-              <PhotoMiniMap photo={photo} theme={theme} />
-            </Suspense>
-          )}
+          {coords &&
+            (mapReady ? (
+              <Suspense
+                fallback={
+                  <div className="flex h-[150px] items-center justify-center rounded-xl border border-slate-300/60 bg-slate-100/60 font-mono text-[10px] text-slate-400 dark:border-white/15 dark:bg-slate-900/50">
+                    LOADING MAP...
+                  </div>
+                }
+              >
+                <PhotoMiniMap photo={photo} theme={theme} />
+              </Suspense>
+            ) : (
+              <div className="flex h-[150px] items-center justify-center rounded-xl border border-slate-300/60 bg-slate-100/60 font-mono text-[10px] text-slate-400 dark:border-white/15 dark:bg-slate-900/50">
+                LOADING MAP...
+              </div>
+            ))}
           <div className="flex items-start gap-1.5 font-mono text-[11px]">
             <MapPin className="mt-0.5 h-3 w-3 shrink-0 text-pink-500" />
             <div className="min-w-0">

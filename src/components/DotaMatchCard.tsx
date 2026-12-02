@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ExternalLink, Swords } from 'lucide-react';
 import { DotaMatchModal } from './DotaMatchModal';
-import { LiquidPixelCard } from './LiquidPixelCard';
+import { LiquidGlassButton } from './LiquidGlassControls';
+import { TactileLiquidGlassCard } from './TactileLiquidGlassCard';
 import { StatTile } from './PanelParts';
 import {
   fetchDotaSummary,
@@ -72,12 +73,17 @@ export const DotaMatchCard: React.FC = () => {
           sourceHidden ? 'opacity-0' : 'opacity-100'
         }`}
       >
-        <LiquidPixelCard
-          accent="magenta"
-          interactive
-          className="about-reveal space-y-4 p-4 sm:p-5"
+        <TactileLiquidGlassCard
+          accentRgb={[244, 63, 94]}
+          radius={20}
+          opticalReveal
+          revealOnView
+          revealDelayMs={120}
+          shockwave
+          className="about-reveal"
         >
-          <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="space-y-4 p-4 sm:p-5">
+            <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="flex items-center gap-2">
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-rose-400/30 bg-rose-500/10 text-rose-600 dark:text-rose-300">
                 <Swords className="h-4 w-4" />
@@ -103,16 +109,19 @@ export const DotaMatchCard: React.FC = () => {
                 </span>
               )}
               {profile && (
-                <a
+                <LiquidGlassButton
+                  as="a"
+                  accent="rose"
                   href={`https://www.opendota.com/players/${profile.accountId}`}
                   target="_blank"
                   rel="noreferrer"
                   onClick={(event) => event.stopPropagation()}
-                  className="liquid-pill inline-flex items-center gap-1.5 rounded-full border border-rose-400/35 bg-white/40 px-2.5 py-1 font-mono text-[10px] text-rose-700 transition-colors hover:bg-rose-500/10 dark:border-rose-300/25 dark:bg-slate-950/40 dark:text-rose-200"
+                  className="min-h-[34px] shrink-0 rounded-full px-4 py-1.5 font-mono text-[11px] text-rose-700 dark:text-rose-200"
+                  contentClassName="gap-1.5"
                 >
                   OPENDOTA
                   <ExternalLink className="h-3 w-3" />
-                </a>
+                </LiquidGlassButton>
               )}
             </div>
           </div>
@@ -218,7 +227,8 @@ export const DotaMatchCard: React.FC = () => {
               </div>
             </div>
           )}
-        </LiquidPixelCard>
+          </div>
+        </TactileLiquidGlassCard>
       </div>
 
       <DotaMatchModal

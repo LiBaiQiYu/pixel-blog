@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowUpRight, Github } from 'lucide-react';
-import { LiquidPixelCard } from './LiquidPixelCard';
+import { LiquidGlassButton } from './LiquidGlassControls';
+import { TactileLiquidGlassCard } from './TactileLiquidGlassCard';
 import { TechStack, type TechId } from './TechStack';
 
 interface Project {
@@ -93,51 +94,68 @@ const ProjectCard: React.FC<{ project: Project }> = ({ project }) => (
       <TechStack ids={project.tech} size="md" />
     </div>
 
-    <div className="mt-auto flex items-center gap-2 pt-1">
-      <a
+    <div className="mt-auto flex items-center gap-2.5 pt-1">
+      <LiquidGlassButton
+        as="a"
+        accent="sky"
+        active
         href={project.site}
         target="_blank"
         rel="noreferrer"
-        className="inline-flex items-center gap-1 rounded-sm border border-sky-400/40 bg-sky-500/10 px-2 py-1 font-mono text-[10px] text-sky-700 transition-colors hover:bg-sky-500/20 dark:border-cyan-300/30 dark:bg-cyan-400/10 dark:text-cyan-200 dark:hover:bg-cyan-400/20"
+        className="min-h-[34px] rounded-full px-4 py-1.5 font-mono text-[11px] font-semibold text-sky-700 dark:text-cyan-200"
+        contentClassName="gap-1.5"
       >
         打开站点
-        <ArrowUpRight className="h-3 w-3" />
-      </a>
-      <a
+        <ArrowUpRight className="h-3.5 w-3.5" />
+      </LiquidGlassButton>
+      <LiquidGlassButton
+        as="a"
+        accent="neutral"
         href={project.repo}
         target="_blank"
         rel="noreferrer"
-        className="inline-flex items-center gap-1 rounded-sm border border-slate-300/70 px-2 py-1 font-mono text-[10px] text-slate-600 transition-colors hover:border-slate-400 hover:text-slate-900 dark:border-white/15 dark:text-slate-300 dark:hover:border-white/30 dark:hover:text-white"
+        className="min-h-[34px] rounded-full px-4 py-1.5 font-mono text-[11px] text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+        contentClassName="gap-1.5"
       >
-        <Github className="h-3 w-3" />
+        <Github className="h-3.5 w-3.5" />
         GitHub
-      </a>
+      </LiquidGlassButton>
     </div>
   </article>
 );
 
 export const ProjectShowcase: React.FC = () => (
-  <LiquidPixelCard accent="cyan" className="about-reveal space-y-3 p-4 sm:p-5">
-    <div className="flex flex-wrap items-start justify-between gap-2">
-      <div>
-        <div className="font-mono text-[9px] tracking-wider text-sky-600 dark:text-cyan-300">
-          PROJECTS // 我的项目
+  <TactileLiquidGlassCard
+    accentRgb={[56, 189, 248]}
+    radius={20}
+    opticalReveal
+    revealOnView
+    revealDelayMs={150}
+    shockwave
+    className="about-reveal"
+  >
+    <div className="space-y-3 p-4 sm:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <div className="font-mono text-[9px] tracking-wider text-sky-600 dark:text-cyan-300">
+            PROJECTS // 我的项目
+          </div>
+          <h2 className="mt-1 text-sm font-bold text-slate-900 dark:text-white">
+            独立开发的两个项目
+          </h2>
         </div>
-        <h2 className="mt-1 text-sm font-bold text-slate-900 dark:text-white">
-          独立开发的两个项目
-        </h2>
+        <span className="font-mono text-[9px] text-slate-400 dark:text-slate-500">
+          2 个 · 持续维护
+        </span>
       </div>
-      <span className="font-mono text-[9px] text-slate-400 dark:text-slate-500">
-        2 个 · 持续维护
-      </span>
-    </div>
 
-    <div className="grid gap-3 md:grid-cols-2">
-      {PROJECTS.map((project) => (
-        <ProjectCard key={project.id} project={project} />
-      ))}
+      <div className="grid gap-3 md:grid-cols-2">
+        {PROJECTS.map((project) => (
+          <ProjectCard key={project.id} project={project} />
+        ))}
+      </div>
     </div>
-  </LiquidPixelCard>
+  </TactileLiquidGlassCard>
 );
 
 export const TerminalProjectShowcase: React.FC = () => (

@@ -7,6 +7,8 @@ import React, {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { Calendar, Check, ChevronDown } from 'lucide-react';
+import { LiquidGlassButton } from './LiquidGlassControls';
+import { TactileLiquidGlassCard } from './TactileLiquidGlassCard';
 
 export interface ArchiveBucket {
   ym: string;
@@ -44,18 +46,9 @@ export const ArchiveDropdown: React.FC<ArchiveDropdownProps> = ({
 }) => {
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
-  const closeTimerRef = useRef<number | null>(null);
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const [visible, setVisible] = useState(false);
   const [layout, setLayout] = useState<MenuLayout | null>(null);
-
-  const clearCloseTimer = () => {
-    if (closeTimerRef.current !== null) {
-      window.clearTimeout(closeTimerRef.current);
-      closeTimerRef.current = null;
-    }
-  };
 
   const updateLayout = useCallback(() => {
     const trigger = triggerRef.current;
@@ -83,21 +76,13 @@ export const ArchiveDropdown: React.FC<ArchiveDropdownProps> = ({
   }, []);
 
   const openMenu = () => {
-    clearCloseTimer();
     setMounted(true);
     setOpen(true);
     updateLayout();
-    window.requestAnimationFrame(() => setVisible(true));
   };
 
   const closeMenu = () => {
-    clearCloseTimer();
-    setVisible(false);
     setOpen(false);
-    closeTimerRef.current = window.setTimeout(() => {
-      setMounted(false);
-      closeTimerRef.current = null;
-    }, 180);
   };
 
   const toggleMenu = () => {
@@ -144,26 +129,22 @@ export const ArchiveDropdown: React.FC<ArchiveDropdownProps> = ({
     if (mounted) updateLayout();
   }, [mounted, updateLayout]);
 
-  useEffect(
-    () => () => {
-      clearCloseTimer();
-    },
-    []
-  );
-
   return (
     <>
-      <button
-        ref={triggerRef}
+      <LiquidGlassButton
+        elementRef={triggerRef}
         type="button"
+        accent="sky"
+        active={open}
         onClick={toggleMenu}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className={`flex min-w-[190px] max-w-[260px] items-center justify-between gap-2 rounded-xl border px-3 py-1.5 font-mono text-[11px] transition-all ${
+        className={`flex min-h-[38px] min-w-[200px] max-w-[260px] rounded-full px-4 py-2 font-mono text-xs ${
           open
-            ? 'border-sky-400/60 bg-sky-500/10 text-sky-700 dark:border-cyan-400/40 dark:text-cyan-200'
-            : 'border-slate-300/60 bg-white/55 text-slate-700 hover:border-sky-400/40 dark:border-white/10 dark:bg-slate-950/60 dark:text-slate-200'
+            ? 'text-sky-700 font-semibold dark:text-cyan-200'
+            : 'text-slate-700 dark:text-slate-200'
         }`}
+        contentClassName="w-full justify-between gap-2"
         title="展开年月归档"
       >
         <span className="flex min-w-0 items-center gap-1.5">
@@ -175,7 +156,7 @@ export const ArchiveDropdown: React.FC<ArchiveDropdownProps> = ({
             open ? 'rotate-180 text-sky-500' : ''
           }`}
         />
-      </button>
+      </LiquidGlassButton>
 
       {mounted &&
         layout &&
@@ -184,11 +165,7 @@ export const ArchiveDropdown: React.FC<ArchiveDropdownProps> = ({
             ref={panelRef}
             role="listbox"
             aria-label="年月归档"
-            className={`fixed z-[70] origin-top overflow-hidden rounded-2xl border border-slate-300/70 bg-white/95 p-2 shadow-2xl shadow-slate-900/20 backdrop-blur-xl transition-[opacity,transform] duration-200 ease-out dark:border-white/15 dark:bg-slate-950/95 dark:shadow-black/50 ${
-              visible
-                ? 'translate-y-0 scale-100 opacity-100'
-                : 'pointer-events-none -translate-y-2 scale-[0.98] opacity-0'
-            }`}
+            className={`fixed z-[70] ${open ? '' : 'pointer-events-none'}`}
             style={{
               left: layout.left,
               top: layout.top,
@@ -196,84 +173,93 @@ export const ArchiveDropdown: React.FC<ArchiveDropdownProps> = ({
               maxHeight: layout.maxHeight,
             }}
           >
-            <span className="pointer-events-none absolute left-1.5 top-1.5 h-1 w-1 bg-sky-400 shadow-[3px_0_0_0_#38bdf8,0_3px_0_0_#38bdf8]" />
-            <span className="pointer-events-none absolute right-1.5 top-1.5 h-1 w-1 bg-pink-400 shadow-[-3px_0_0_0_#f472b6,0_3px_0_0_#f472b6]" />
-            <span className="pointer-events-none absolute bottom-1.5 left-1.5 h-1 w-1 bg-emerald-400 shadow-[3px_0_0_0_#34d399,0_-3px_0_0_#34d399]" />
-            <span className="pointer-events-none absolute bottom-1.5 right-1.5 h-1 w-1 bg-amber-400 shadow-[-3px_0_0_0_#fbbf24,0_-3px_0_0_#fbbf24]" />
-
-            <div className="mb-1.5 flex items-center justify-between px-1 font-mono text-[9px] text-slate-400">
-              <span>ARCHIVE // 年月归档</span>
-              <span>{total} POSTS</span>
-            </div>
-
-            <div
-              className="space-y-2 overflow-y-auto pr-1"
-              style={{ maxHeight: Math.max(0, layout.maxHeight - 36) }}
+            <TactileLiquidGlassCard
+              visible={open}
+              onAfterLeave={() => setMounted(false)}
+              accentRgb={[56, 189, 248]}
+              radius={20}
+              origin="top"
+              opticalReveal
+              shockwave
             >
-              <button
-                type="button"
-                onClick={() => select('ALL')}
-                className={`flex w-full items-center justify-between rounded-lg border px-2.5 py-1.5 font-mono text-[10px] transition-colors ${
-                  value === 'ALL'
-                    ? 'border-sky-400/50 bg-sky-500/15 text-sky-700 dark:text-cyan-200'
-                    : 'border-transparent text-slate-600 hover:border-sky-400/30 hover:bg-sky-500/5 dark:text-slate-300'
-                }`}
-              >
-                <span className="flex items-center gap-1.5">
-                  {value === 'ALL' ? (
-                    <Check className="h-3 w-3 text-sky-500" />
-                  ) : (
-                    <span className="h-3 w-3" />
-                  )}
-                  全部归档
-                </span>
-                <span className="text-slate-400">{total}</span>
-              </button>
+              <div className="p-3">
+                <div className="mb-2 flex items-center justify-between px-1 font-mono text-[10px] text-slate-400 dark:text-slate-400">
+                  <span>ARCHIVE // 年月归档</span>
+                  <span>{total} POSTS</span>
+                </div>
 
-              {groups.map((group) => (
                 <div
-                  key={group.year}
-                  className="border-t border-slate-200/60 pt-1.5 first:border-t-0 first:pt-0 dark:border-white/10"
+                  className="space-y-2 overflow-y-auto pr-1"
+                  style={{ maxHeight: Math.max(0, layout.maxHeight - 44) }}
                 >
                   <button
                     type="button"
-                    onClick={() => select(group.year)}
-                    className={`flex w-full items-center justify-between rounded-lg px-2 py-1 font-mono text-[10px] transition-colors ${
-                      value === group.year
-                        ? 'bg-sky-500/15 text-sky-700 dark:text-cyan-200'
-                        : 'text-slate-500 hover:bg-sky-500/5 dark:text-slate-400'
+                    onClick={() => select('ALL')}
+                    className={`flex w-full items-center justify-between rounded-xl border px-3 py-2 font-mono text-xs transition-colors ${
+                      value === 'ALL'
+                        ? 'border-sky-400/45 bg-sky-500/12 font-semibold text-sky-700 dark:border-cyan-300/35 dark:bg-cyan-400/12 dark:text-cyan-200'
+                        : 'border-transparent bg-white/30 text-slate-600 hover:border-sky-400/30 hover:bg-white/55 dark:bg-white/[0.03] dark:text-slate-300 dark:hover:bg-white/[0.07]'
                     }`}
                   >
-                    <span className="font-bold">{group.year} 年</span>
-                    <span>全年 {group.total} 篇</span>
+                    <span className="flex items-center gap-1.5">
+                      {value === 'ALL' ? (
+                        <Check className="h-3.5 w-3.5 text-sky-500 dark:text-cyan-300" />
+                      ) : (
+                        <span className="h-3.5 w-3.5" />
+                      )}
+                      全部归档
+                    </span>
+                    <span className="text-[11px] text-slate-400">{total}</span>
                   </button>
 
-                  <div className="mt-1 grid grid-cols-3 gap-1">
-                    {group.months.map((bucket) => {
-                      const month = bucket.ym.slice(5);
-                      const active = value === bucket.ym;
-                      return (
-                        <button
-                          key={bucket.ym}
-                          type="button"
-                          onClick={() => select(bucket.ym)}
-                          className={`flex items-center justify-between rounded-lg border px-2 py-1 font-mono text-[10px] transition-all ${
-                            active
-                              ? 'border-sky-400/50 bg-sky-500/15 text-sky-700 shadow-[2px_2px_0_0_rgba(56,189,248,0.25)] dark:text-cyan-200'
-                              : 'border-slate-200/70 text-slate-600 hover:border-sky-400/30 hover:bg-sky-500/5 dark:border-white/10 dark:text-slate-300'
-                          }`}
-                        >
-                          <span>{Number(month)} 月</span>
-                          <span className="text-[9px] text-slate-400">
-                            {bucket.count}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
+                  {groups.map((group) => (
+                    <div
+                      key={group.year}
+                      className="border-t border-sky-400/15 pt-2 first:border-t-0 first:pt-0 dark:border-white/10"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => select(group.year)}
+                        className={`flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 font-mono text-[11px] transition-colors ${
+                          value === group.year
+                            ? 'bg-sky-500/15 font-semibold text-sky-700 dark:bg-cyan-400/15 dark:text-cyan-200'
+                            : 'text-slate-600 hover:bg-white/45 dark:text-slate-300 dark:hover:bg-white/[0.06]'
+                        }`}
+                      >
+                        <span className="font-bold">{group.year} 年</span>
+                        <span className="text-[10px] text-slate-400">
+                          全年 {group.total} 篇
+                        </span>
+                      </button>
+
+                      <div className="mt-1.5 grid grid-cols-3 gap-1.5">
+                        {group.months.map((bucket) => {
+                          const month = bucket.ym.slice(5);
+                          const active = value === bucket.ym;
+                          return (
+                            <button
+                              key={bucket.ym}
+                              type="button"
+                              onClick={() => select(bucket.ym)}
+                              className={`flex items-center justify-between rounded-xl border px-2.5 py-1.5 font-mono text-[11px] transition-colors ${
+                                active
+                                  ? 'border-sky-400/50 bg-sky-500/15 font-semibold text-sky-700 dark:border-cyan-300/40 dark:bg-cyan-400/15 dark:text-cyan-200'
+                                  : 'border-slate-300/50 bg-white/35 text-slate-600 hover:border-sky-400/35 hover:bg-white/60 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:bg-white/[0.08]'
+                              }`}
+                            >
+                              <span>{Number(month)} 月</span>
+                              <span className="text-[10px] text-slate-400">
+                                {bucket.count}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
+              </div>
+            </TactileLiquidGlassCard>
           </div>,
           document.body
         )}

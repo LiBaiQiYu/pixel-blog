@@ -8,6 +8,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { LiquidPixelCard } from './LiquidPixelCard';
+import { LiquidGlassButton } from './LiquidGlassControls';
 import { FriendAvatar } from './FriendAvatar';
 import { FriendApplyModal } from './FriendApplyModal';
 import { fetchFriends, type FriendLink } from '../lib/friends';
@@ -301,15 +302,18 @@ export const FriendsView: React.FC = () => {
               <br />
               在各自的世界里发光。
             </p>
-            <button
+            <LiquidGlassButton
               type="button"
               data-custom-sound
+              accent="violet"
+              active
               onClick={openApply}
-              className="pixel-action-button mt-5 inline-flex items-center gap-1.5 border-2 border-violet-400/60 bg-violet-500/15 px-4 py-2 font-mono text-[11px] text-violet-700 dark:border-violet-300/40 dark:bg-violet-400/10 dark:text-violet-200"
+              className="mt-5 rounded-full px-4 py-2 font-mono text-[11px] font-semibold text-violet-700 dark:text-violet-200"
+              contentClassName="gap-1.5"
             >
               <Plus className="h-3.5 w-3.5" />
               申请友链
-            </button>
+            </LiquidGlassButton>
           </div>
           <div className="absolute right-6 top-7 z-10 hidden rounded bg-white/35 px-2 py-1 text-right font-pixel text-[9px] leading-5 tracking-wider text-violet-700/80 backdrop-blur-sm dark:bg-slate-950/25 dark:text-violet-200/80 sm:block">
             GOOD FRIENDS
@@ -326,14 +330,16 @@ export const FriendsView: React.FC = () => {
             <div className="font-mono text-xs text-rose-600 dark:text-rose-300">
               {error}
             </div>
-            <button
+            <LiquidGlassButton
               type="button"
+              accent="rose"
               onClick={() => setRetryToken((token) => token + 1)}
-              className="pixel-action-button flex items-center gap-1.5 border-2 border-rose-400/40 px-3 py-2 font-mono text-[11px] text-rose-600 dark:text-rose-300"
+              className="rounded-full px-3.5 py-2 font-mono text-[11px] text-rose-600 dark:text-rose-300"
+              contentClassName="gap-1.5"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               重试
-            </button>
+            </LiquidGlassButton>
           </div>
         ) : friends.length === 0 ? (
           <div className="liquid-glass flex flex-col items-center justify-center gap-3 rounded-2xl p-8 text-center">
@@ -346,15 +352,18 @@ export const FriendsView: React.FC = () => {
             <p className="font-mono text-xs text-slate-500 dark:text-slate-400">
               这里还很安静，来成为第一个朋友吧。
             </p>
-            <button
+            <LiquidGlassButton
               type="button"
               data-custom-sound
+              accent="violet"
+              active
               onClick={openApply}
-              className="pixel-action-button flex items-center gap-1.5 border-2 border-violet-400/60 bg-violet-500/15 px-3 py-2 font-mono text-[11px] text-violet-700 dark:border-violet-300/40 dark:bg-violet-400/10 dark:text-violet-200"
+              className="rounded-full px-3.5 py-2 font-mono text-[11px] font-semibold text-violet-700 dark:text-violet-200"
+              contentClassName="gap-1.5"
             >
               <Plus className="h-3.5 w-3.5" />
               申请友链
-            </button>
+            </LiquidGlassButton>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">

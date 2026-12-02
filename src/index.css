@@ -70,6 +70,7 @@ html.dark {
 /* Resolution-Aware Root Scaling for 1080p, 2K (2560x1440), and 4K (3840x2160) */
 html {
   font-size: 16px;
+  overflow-x: clip;
 }
 
 @media (min-width: 2200px) {
@@ -89,7 +90,7 @@ body {
   color: var(--text-primary);
   font-family: 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   transition: background-color 0.35s cubic-bezier(0.16, 1, 0.3, 1), color 0.25s ease;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 /* High-Contrast Text Selection for Light & Dark Themes */
@@ -167,6 +168,7 @@ html.dark ::selection {
 }
 
 button.navbar-gl-btn,
+a.navbar-gl-btn,
 button.navbar-gl-tab {
   background: transparent;
   border: 0;
@@ -177,6 +179,8 @@ button.navbar-gl-tab {
 
 button.navbar-gl-btn:not(:disabled):hover,
 button.navbar-gl-btn:not(:disabled):active,
+a.navbar-gl-btn:hover,
+a.navbar-gl-btn:active,
 button.navbar-gl-tab:not(:disabled):hover,
 button.navbar-gl-tab:not(:disabled):active {
   transform: none !important;
@@ -1704,4 +1708,73 @@ html.dark .friend-seed-step:hover:not(:disabled) {
     animation: none;
     opacity: 1;
   }
+}
+
+/* ==========================================================================
+   Tactile Liquid Glass Card (WebGL Caustics + SVG 3-tap Snell + 28px Bleed)
+   ========================================================================== */
+.tg-surface {
+  position: relative;
+  border-radius: var(--tg-radius, 22px);
+  overflow: hidden;
+  background: radial-gradient(
+    ellipse at 50% 35%,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(241, 248, 255, 0.64) 68%,
+    rgba(224, 242, 254, 0.74) 100%
+  );
+  backdrop-filter: blur(16px) saturate(1.32);
+  -webkit-backdrop-filter: blur(16px) saturate(1.32);
+  box-shadow:
+    0 8px 24px -10px rgba(15, 23, 42, 0.08),
+    0 1px 4px rgba(15, 23, 42, 0.03),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.dark .tg-surface {
+  background: radial-gradient(
+    ellipse at 50% 45%,
+    rgba(8, 13, 25, 0.58) 0%,
+    rgba(9, 16, 30, 0.72) 72%,
+    rgba(12, 24, 44, 0.82) 100%
+  );
+  box-shadow:
+    0 10px 28px -10px rgba(0, 4, 14, 0.38),
+    inset 0 1px 0 rgba(186, 230, 253, 0.16);
+}
+
+.tg-svg-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.tg-caustics-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 3;
+  mix-blend-mode: normal;
+}
+
+.dark .tg-caustics-canvas {
+  mix-blend-mode: screen;
+}
+
+.tg-content {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+}
+
+/* 28px optical refraction bleed buffer: negative margin + equal padding cancel with zero layout shift */
+.tg-surface.has-optical-reveal > .tg-content {
+  --tg-bleed: 28px;
+  box-sizing: border-box;
+  width: calc(100% + var(--tg-bleed) * 2);
+  margin: calc(var(--tg-bleed) * -1);
+  padding: var(--tg-bleed);
 }

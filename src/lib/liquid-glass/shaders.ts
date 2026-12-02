@@ -124,6 +124,16 @@ void main() {
     vec3 orb2Term = mix(vec3(0.0235, 0.7137, 0.8314), vec3(0.0549, 0.6471, 0.9137), uDark);
     col = compositeOver(col, mix(orb2Std, orb2Term, uTerminal), w2 * 0.20);
 
+    // Orb 3: bottom (-bottom-32 left-1/3, w 32rem h 26rem, blur 130px)
+    vec2 orb3Center = vec2(uViewportSize.x * 0.333 + 16.0 * rem, uViewportSize.y + 8.0 * rem - 13.0 * rem);
+    float orb3R = 15.0 * rem + 130.0;
+    float d3 = length(vp - orb3Center) / orb3R;
+    float w3 = exp(-d3 * d3 * 2.6);
+    vec3 orb3Std = mix(vec3(0.9882, 0.8275, 0.3020), vec3(0.4863, 0.2275, 0.9294), uDark);
+    vec3 orb3Term = mix(vec3(0.3882, 0.4000, 0.9451), vec3(0.0784, 0.7216, 0.6510), uDark);
+    float orb3A = mix(mix(0.15, 0.20, uDark), mix(0.15, 0.18, uDark), uTerminal);
+    col = compositeOver(col, mix(orb3Std, orb3Term, uTerminal), w3 * orb3A);
+
     // 5) Optional Terminal CRT scanlines
     if (uTerminal > 0.5) {
         float scan = step(2.0, mod(vp.y, 4.0));

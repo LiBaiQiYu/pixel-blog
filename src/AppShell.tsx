@@ -26,6 +26,8 @@ import { AmbientPixelBackground } from './components/AmbientPixelBackground';
 import { PixelSplash } from './components/PixelSplash';
 import { BlogShellProvider } from './components/BlogShellContext';
 import { Navbar } from './components/Navbar';
+import { LiquidGlassModeButton } from './components/LiquidGlassModeButton';
+import { LiquidGlassButton } from './components/LiquidGlassControls';
 import { StandardBlogView } from './components/StandardBlogView';
 import { TerminalBlogView } from './components/TerminalBlogView';
 import { FriendsView } from './components/FriendsView';
@@ -37,7 +39,7 @@ import { isWeatherKind, resolveWeatherVisual } from './utils/weather';
 import type { WeatherKind } from './types/weather';
 import { pixelAudio } from './utils/sound';
 import type { MusicContext } from './utils/sound';
-import { Eye, Terminal, LayoutGrid, Settings, Minimize2, Github } from 'lucide-react';
+import { Eye, Settings, Minimize2, Github } from 'lucide-react';
 import { generateRandomSeed } from './components/PixelArtwork';
 import {
   PixelCursorEffects,
@@ -967,57 +969,38 @@ export const AppShell: React.FC<AppShellProps> = ({
 
       {/* Dev-only gallery admin entry. Removed from production builds. */}
       {APP_ENV.isDev && !galleryPreviewOpen && !immersiveWeather && (
-        <a
+        <LiquidGlassButton
+          as="a"
           href="/admin"
+          accent="amber"
+          refractPage
           title="开发环境图库后台"
           aria-label="打开开发环境图库后台"
-          className={`fixed z-40 left-3 liquid-pill rounded-full flex items-center gap-1.5 text-[10px] font-mono font-bold text-amber-700 dark:text-amber-300 border border-dashed border-amber-500/50 transition-all shadow-lg p-2.5 sm:left-5 sm:px-3 sm:py-2 opacity-75 hover:opacity-100 ${
+          className={`fixed z-40 left-3 min-h-[36px] rounded-full text-[11px] font-mono font-bold text-amber-700 dark:text-amber-300 px-3.5 py-2 sm:left-5 sm:px-4 sm:py-2 ${
             shellViewMode === 'terminal'
               ? 'bottom-[5rem] sm:bottom-[5rem] min-[1440px]:bottom-5'
               : 'bottom-3 sm:bottom-5'
           }`}
         >
           <Settings className="w-3.5 h-3.5 text-amber-500" />
-          ADMIN
-        </a>
+          <span>ADMIN</span>
+        </LiquidGlassButton>
       )}
 
       {/* Floating mode switch: content page stays the same */}
       {!isArticleRoute && (
-        <button
-          data-custom-sound
+        <LiquidGlassModeButton
+          viewMode={viewMode}
+          theme={theme}
+          contentPage={contentPage}
+          weatherBgEnabled={weatherBgEnabled}
+          concealed={galleryPreviewOpen || immersiveWeather}
           onClick={() =>
             handleViewModeChange(
               viewMode === 'standard' ? 'terminal' : 'standard'
             )
           }
-          title={
-            viewMode === 'standard'
-              ? '切换至终端模式'
-              : '切换至普通博客风格'
-          }
-          className={`fixed z-40 liquid-pill rounded-full flex items-center gap-2 text-xs font-mono text-slate-600 dark:text-slate-300 transition-all shadow-lg p-2.5 sm:px-3.5 sm:py-2 ${
-            galleryPreviewOpen || immersiveWeather
-              ? 'opacity-0 translate-y-6 pointer-events-none'
-              : 'opacity-75 hover:opacity-100'
-          } ${
-            viewMode === 'terminal'
-              ? 'bottom-[5rem] right-3 sm:bottom-[5rem] sm:right-5 min-[1440px]:bottom-5'
-              : 'bottom-3 right-3 sm:bottom-5 sm:right-5'
-          }`}
-        >
-          {viewMode === 'standard' ? (
-            <>
-              <Terminal className="w-3.5 h-3.5 text-emerald-500" />
-              <span className="hidden sm:inline">终端模式</span>
-            </>
-          ) : (
-            <>
-              <LayoutGrid className="w-3.5 h-3.5 text-sky-500" />
-              <span className="hidden sm:inline">普通博客</span>
-            </>
-          )}
-        </button>
+        />
       )}
 
       <div
@@ -1028,11 +1011,13 @@ export const AppShell: React.FC<AppShellProps> = ({
         }`}
         aria-hidden={!immersiveWeather}
       >
-        <button
+        <LiquidGlassButton
           type="button"
+          accent="sky"
+          refractPage
           onClick={handleExitImmersiveWeather}
           tabIndex={immersiveWeather ? 0 : -1}
-          className="liquid-pill flex items-center gap-2 rounded-full border border-slate-300/70 bg-white/75 px-3.5 py-2 font-mono text-xs text-slate-700 shadow-xl transition-colors hover:border-sky-400/60 hover:text-sky-700 dark:border-white/15 dark:bg-slate-950/55 dark:text-slate-100 dark:hover:text-cyan-200"
+          className="min-h-[38px] rounded-full px-4 py-2 font-mono text-xs font-semibold text-slate-800 hover:text-sky-700 dark:text-slate-100 dark:hover:text-cyan-200"
           title="退出沉浸式天气 (Esc)"
         >
           <Minimize2 className="h-4 w-4 text-sky-600 dark:text-cyan-300" />
@@ -1040,7 +1025,7 @@ export const AppShell: React.FC<AppShellProps> = ({
           <span className="hidden rounded border border-slate-300/70 px-1.5 py-0.5 text-[9px] text-slate-500 dark:border-white/15 dark:text-slate-400 sm:inline">
             ESC
           </span>
-        </button>
+        </LiquidGlassButton>
       </div>
       </div>
     </BlogShellProvider>

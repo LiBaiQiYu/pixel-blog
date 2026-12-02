@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Binary, Cake, LockKeyhole } from 'lucide-react';
-import { LiquidPixelCard } from './LiquidPixelCard';
+import { LiquidGlassButton } from './LiquidGlassControls';
+import { TactileLiquidGlassCard } from './TactileLiquidGlassCard';
 
 interface DomainSegment {
   code: string;
@@ -71,29 +72,47 @@ const DecodeButton: React.FC<{
   decoded: boolean;
   onToggle: () => void;
   terminal?: boolean;
-}> = ({ decoded, onToggle, terminal = false }) => (
-  <button
-    type="button"
-    onClick={onToggle}
-    aria-pressed={decoded}
-    className={
-      terminal
-        ? 'rounded border border-emerald-500/30 px-1.5 py-0.5 font-mono text-[9px] text-emerald-700 transition-colors hover:bg-emerald-500/10 dark:text-emerald-300'
-        : 'liquid-pill inline-flex shrink-0 items-center gap-1.5 rounded-full border border-amber-400/35 bg-white/40 px-2.5 py-1 font-mono text-[10px] text-amber-700 transition-colors hover:border-amber-400/70 hover:bg-amber-400/10 dark:border-amber-300/25 dark:bg-slate-950/40 dark:text-amber-200 dark:hover:bg-amber-300/10'
-    }
-  >
-    {terminal ? null : <Binary className="h-3 w-3" />}
-    {terminal ? (decoded ? 'reset' : 'decode') : decoded ? '重新编码' : '解码'}
-  </button>
-);
+}> = ({ decoded, onToggle, terminal = false }) =>
+  terminal ? (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-pressed={decoded}
+      className="rounded border border-emerald-500/30 px-1.5 py-0.5 font-mono text-[9px] text-emerald-700 transition-colors hover:bg-emerald-500/10 dark:text-emerald-300"
+    >
+      {decoded ? 'reset' : 'decode'}
+    </button>
+  ) : (
+    <LiquidGlassButton
+      type="button"
+      accent="amber"
+      active={decoded}
+      onClick={onToggle}
+      aria-pressed={decoded}
+      className="min-h-[34px] shrink-0 rounded-full px-4 py-1.5 font-mono text-[11px] text-amber-700 dark:text-amber-200"
+      contentClassName="gap-1.5"
+    >
+      <Binary className="h-3 w-3" />
+      {decoded ? '重新编码' : '解码'}
+    </LiquidGlassButton>
+  );
 
 export const DomainOriginEgg: React.FC = () => {
   const { decoded, scanning, toggle } = useDecodeSequence();
   const isBirthday = useIsBirthday();
 
   return (
-    <LiquidPixelCard accent="amber" className="about-reveal space-y-3 p-4 sm:p-5">
-      <div className="flex flex-wrap items-start justify-between gap-2">
+    <TactileLiquidGlassCard
+      accentRgb={[245, 158, 11]}
+      radius={20}
+      opticalReveal
+      revealOnView
+      revealDelayMs={280}
+      shockwave
+      className="about-reveal"
+    >
+      <div className="space-y-3 p-4 sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-amber-400/30 bg-amber-500/10 text-amber-600 dark:text-amber-300">
             <Binary className="h-4 w-4" />
@@ -221,7 +240,8 @@ export const DomainOriginEgg: React.FC = () => {
           </div>
         )}
       </div>
-    </LiquidPixelCard>
+      </div>
+    </TactileLiquidGlassCard>
   );
 };
 

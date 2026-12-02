@@ -394,7 +394,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           : tabSpringRef.current.step(dt);
 
         const p = tabPhys.pressProgress;
-        const inset = 2.5;
+        const inset = 3.5;
         const innerW = Math.max(8, trackRectCss.width - inset * 2);
         const slotW = innerW / CONTENT_PAGES.length;
         const capW = slotW;
@@ -406,13 +406,13 @@ export const Navbar: React.FC<NavbarProps> = ({
           getBorderRadiusPx(visibleNav, trackRectCss.height * 0.5),
           trackRectCss.height * 0.5
         );
-        const capRadius = Math.max(4, Math.min(trackRadius - 2, capH * 0.5));
+        const capRadius = Math.max(4, Math.min(trackRadius - 2.5, capH * 0.5));
 
         // Crystal-clear sculpted glass magnifying lens over tabsAccentFBO:
-        // ultra-transparent interior lets bold vibrant active text pop while bending & dispersing edges!
+        // taller capsule gives generous room above/below text for curved optical bevel!
         const restSurface: Vec4 = isDark
-          ? [0.18, 0.52, 0.82, 0.14 * (1 - p) + 0.03 * p]
-          : [0.05, 0.48, 0.88, 0.075 * (1 - p) + 0.015 * p];
+          ? [0.16, 0.5, 0.84, 0.085 * (1 - p) + 0.02 * p]
+          : [0.05, 0.52, 0.92, 0.038 * (1 - p) + 0.01 * p];
 
         const capsuleGlass: GlassDrawParams = {
           centerCss: [capCenterX, capCenterY],
@@ -420,37 +420,37 @@ export const Navbar: React.FC<NavbarProps> = ({
           scale: [tabPhys.scaleX, tabPhys.scaleY],
           rotation: 0,
           cornerRadiiCss: [capRadius, capRadius, capRadius, capRadius],
-          backdropScale: 1.02 + 0.08 * p,
+          backdropScale: 1.03 + 0.08 * p,
           backdropOffsetCss: [0, 0],
-          refractionHeightCss: 7.5 + 7 * p,
-          refractionAmountCss: 11 + 14 * p,
-          depthEffect: 0.28,
-          chromaticAberration: 0.65 + 0.35 * p,
-          brightness: isDark ? 0.04 : 0.035,
+          refractionHeightCss: Math.min(11, capH * 0.3) + 6 * p,
+          refractionAmountCss: 14 + 13 * p,
+          depthEffect: 0.24,
+          chromaticAberration: 0.6 + 0.4 * p,
+          brightness: isDark ? 0.035 : 0.025,
           contrast: 1.06,
-          saturation: 1.38 + 0.25 * p,
+          saturation: 1.45 + 0.25 * p,
           tintColor: [0, 0, 0, 0],
           surfaceColor: restSurface,
           highlightType: 1,
           highlightColor: isDark
-            ? [0.75, 0.96, 1.0, 0.95]
-            : [1.0, 1.0, 1.0, 1.0],
-          highlightWidthCss: 1.55,
-          highlightBlurCss: 0.95,
+            ? [0.78, 0.96, 1.0, 0.9]
+            : [1.0, 1.0, 1.0, 0.95],
+          highlightWidthCss: 1.25,
+          highlightBlurCss: 0.85,
           highlightAngle: la.current,
-          highlightFalloff: 0.92,
-          highlightAlpha: 0.9 + 0.1 * p,
+          highlightFalloff: 0.95,
+          highlightAlpha: 0.85 + 0.15 * p,
           shadowColor: isDark
-            ? [0.01, 0.05, 0.14, 0.48 + 0.16 * p]
-            : [0.03, 0.32, 0.68, 0.15 + 0.08 * p],
+            ? [0.01, 0.05, 0.14, 0.46 + 0.16 * p]
+            : [0.03, 0.32, 0.68, 0.14 + 0.08 * p],
           shadowRadiusCss: 8 + 5 * p,
           shadowOffsetCss: [0, 2.5 + 2.5 * p],
           innerShadowColor: isDark
-            ? [0.0, 0.02, 0.07, 0.22 + 0.24 * p]
-            : [0.04, 0.14, 0.3, 0.08 + 0.12 * p],
-          innerShadowRadiusCss: 3.5 + 4.5 * p,
-          innerShadowOffsetCss: [0, 1.5 + 2.0 * p],
-          pressProgress: p * (isDark ? 0.32 : 0.15),
+            ? [0.0, 0.02, 0.07, 0.24 + 0.24 * p]
+            : [0.04, 0.16, 0.34, 0.09 + 0.12 * p],
+          innerShadowRadiusCss: 4.5 + 4.5 * p,
+          innerShadowOffsetCss: [0, 2.0 + 2.0 * p],
+          pressProgress: p * (isDark ? 0.3 : 0.14),
           pressNormPos: [
             tabSpringRef.current.pressLocalX,
             tabSpringRef.current.pressLocalY,
@@ -532,23 +532,23 @@ export const Navbar: React.FC<NavbarProps> = ({
           scale: [phys.scaleX, phys.scaleY],
           rotation: 0,
           cornerRadiiCss: [radius, radius, radius, radius],
-          refractionHeightCss: 7 + 3 * p,
-          refractionAmountCss: 12 + 6 * p,
-          depthEffect: 0.2,
-          chromaticAberration: 0.2 + 0.45 * Math.max(h * 0.5, p),
-          brightness: isDark ? 0.025 + 0.03 * h : 0.03 + 0.02 * h,
-          contrast: 1.03,
-          saturation: 1.42,
+          refractionHeightCss: 9 + 4 * p,
+          refractionAmountCss: 17 + 8 * p,
+          depthEffect: 0.25,
+          chromaticAberration: 0.35 + 0.55 * Math.max(h * 0.5, p),
+          brightness: isDark ? 0.03 + 0.03 * h : 0.03 + 0.025 * h,
+          contrast: 1.05,
+          saturation: 1.55,
           tintColor,
           surfaceColor: isDark
-            ? [0.1, 0.17, 0.3, 0.24 * (1 - p * 0.55) + 0.06 * h]
-            : [1.0, 1.0, 1.0, 0.3 * (1 - p * 0.55) + 0.08 * h],
+            ? [0.08, 0.16, 0.3, 0.11 * (1 - p * 0.6) + 0.05 * h]
+            : [1.0, 1.0, 1.0, 0.13 * (1 - p * 0.6) + 0.06 * h],
           highlightType: 1,
           highlightColor: isDark
-            ? [0.84, 0.96, 1.0, 0.86]
-            : [1.0, 1.0, 1.0, 0.98],
-          highlightWidthCss: 1.4,
-          highlightBlurCss: 0.95,
+            ? [0.84, 0.96, 1.0, 0.88]
+            : [1.0, 1.0, 1.0, 0.96],
+          highlightWidthCss: 1.2,
+          highlightBlurCss: 0.8,
           highlightAngle: la.current,
           highlightFalloff: 0.95,
           highlightAlpha: 0.86 + 0.14 * Math.max(h, p),
@@ -888,21 +888,21 @@ export const Navbar: React.FC<NavbarProps> = ({
         onPointerUp={(e) => finishTabDrag(e, true)}
         onPointerCancel={(e) => finishTabDrag(e, false)}
         onPointerLeave={handleTabNavPointerLeave}
-        className={`relative grid grid-cols-4 touch-none select-none rounded-full p-0.5 font-sans ${
+        className={`relative grid grid-cols-4 shrink-0 touch-none select-none rounded-full p-1 font-sans ${
           glReady
             ? 'border border-transparent bg-transparent'
             : 'border border-slate-300/50 bg-white/45 dark:border-white/10 dark:bg-slate-950/50'
         } ${
           mobile
-            ? 'w-full text-[12.5px] md:hidden'
-            : 'hidden w-[288px] text-[13px] md:grid lg:w-[320px]'
+            ? 'w-full text-[13px] md:hidden'
+            : 'hidden w-[280px] text-[13.5px] md:grid lg:w-[328px]'
         }`}
       >
         {/* CSS Fallback Sliding Pill (hidden once WebGL2 Layer-2 capsule is active) */}
         {!glReady && (
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0.5 z-0"
+            className="pointer-events-none absolute inset-1 z-0"
           >
             <span
               className="block h-full rounded-full bg-sky-500 shadow-[0_2px_12px_rgba(14,165,233,0.35)] transition-transform duration-[420ms] ease-[cubic-bezier(0.34,1.56,0.64,1)] will-change-transform"
@@ -924,7 +924,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                 onContentPageChange(page.id);
               }}
               aria-current={active ? 'page' : undefined}
-              className={`relative z-10 w-full rounded-full px-1 py-[7px] text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 ${
+              className={`relative z-10 flex w-full items-center justify-center whitespace-nowrap rounded-full px-1.5 text-center leading-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 ${
+                mobile ? 'h-[42px]' : 'h-[44px]'
+              } ${
                 glReady
                   ? 'navbar-gl-tab text-transparent'
                   : `transition-colors duration-200 ${
@@ -949,8 +951,10 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <header
       className={`${
-        viewMode !== 'terminal' ? 'sticky top-4' : 'relative'
-      } mt-4 shrink-0 z-40 px-4 sm:px-6 lg:px-8 max-w-6xl w-full mx-auto transition-all duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
+        viewMode !== 'terminal'
+          ? 'sticky top-[max(0.75rem,env(safe-area-inset-top))] sm:top-4'
+          : 'relative'
+      } mt-3 sm:mt-4 shrink-0 z-40 px-3 sm:px-6 lg:px-8 max-w-6xl w-full mx-auto transition-all duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
         concealed
           ? '-translate-y-[190%] opacity-0 pointer-events-none'
           : 'translate-y-0 opacity-100'
@@ -958,7 +962,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     >
       <div
         ref={shellRef}
-        className={`relative flex flex-col gap-2 rounded-2xl md:rounded-full px-4 py-2 ${
+        className={`relative flex flex-col gap-2 sm:gap-2.5 rounded-2xl md:rounded-full px-3 py-2 sm:px-4 sm:py-2.5 ${
           glReady ? 'navbar-gl-shell' : 'liquid-glass-strong overflow-hidden'
         }`}
       >
@@ -976,26 +980,26 @@ export const Navbar: React.FC<NavbarProps> = ({
           <div className="pointer-events-none absolute inset-x-8 top-0 h-[1px] bg-gradient-to-r from-sky-400/40 via-white/60 to-pink-400/40" />
         )}
 
-        <div className="relative z-10 flex w-full items-center justify-between gap-3">
+        <div className="relative z-10 flex w-full items-center justify-between gap-2 sm:gap-3">
           {/* Left: Brand Identity + Context Breadcrumb */}
-          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
             <button
               type="button"
               onClick={onResetHome}
-              className="flex items-center gap-2.5 text-left group focus:outline-none shrink-0"
+              className="flex items-center gap-1.5 sm:gap-2.5 text-left group focus:outline-none shrink-0"
             >
-              <div className="relative p-1.5 rounded-xl bg-slate-900/90 dark:bg-slate-950/95 border border-sky-400/35 shadow-inner group-hover:scale-105 transition-transform">
-                <PixelLogoMark className="w-5 h-5" />
+              <div className="relative p-1 sm:p-1.5 rounded-xl bg-slate-900/90 dark:bg-slate-950/95 border border-sky-400/35 shadow-inner group-hover:scale-105 transition-transform">
+                <PixelLogoMark className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
               <div className="flex items-baseline gap-2">
                 <span
-                  className={`font-bold text-sm sm:text-base tracking-wide text-slate-950 dark:text-white [text-shadow:0_0_10px_rgba(255,255,255,0.95),0_1px_3px_rgba(255,255,255,0.85)] dark:[text-shadow:0_1px_10px_rgba(2,6,23,0.9)] ${
+                  className={`font-bold text-[13.5px] sm:text-base whitespace-nowrap tracking-wide text-slate-950 dark:text-white [text-shadow:0_0_10px_rgba(255,255,255,0.95),0_1px_3px_rgba(255,255,255,0.85)] dark:[text-shadow:0_1px_10px_rgba(2,6,23,0.9)] ${
                     articleDocked ? 'hidden sm:inline' : ''
                   }`}
                 >
                   李白的白
                 </span>
-                <span className="text-[11px] font-mono text-slate-700 dark:text-slate-200/95 [text-shadow:0_0_8px_rgba(255,255,255,0.9),0_1px_2px_rgba(255,255,255,0.8)] dark:[text-shadow:0_1px_8px_rgba(2,6,23,0.85)] hidden sm:inline">
+                <span className="text-[11px] font-mono text-slate-700 dark:text-slate-200/95 [text-shadow:0_0_8px_rgba(255,255,255,0.9),0_1px_2px_rgba(255,255,255,0.8)] dark:[text-shadow:0_1px_8px_rgba(2,6,23,0.85)] hidden sm:inline md:hidden lg:inline">
                   CarlosWhite · LV.7
                 </span>
               </div>
@@ -1005,8 +1009,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             <span
               ref={backDockAnchorRef}
               aria-hidden="true"
-              className={`block h-7 shrink-0 transition-[width] duration-300 ease-out ${
-                articleDocked ? 'w-12 sm:w-28' : 'w-0'
+              className={`block h-9 sm:h-10 shrink-0 transition-[width] duration-300 ease-out ${
+                articleDocked ? 'w-10 sm:w-[116px]' : 'w-0'
               }`}
             />
 
@@ -1023,12 +1027,12 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
 
           {/* Right: Nested Layer-2 LiquidButton Actions */}
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               {...bindActionButton(0)}
               onClick={onWeatherBgToggle}
-              className={`${actionBaseClass} h-8 w-8 ${
+              className={`${actionBaseClass} h-8 w-8 sm:h-9 sm:w-9 ${
                 weatherBgEnabled
                   ? 'text-sky-600 dark:text-cyan-300'
                   : 'text-slate-400 dark:text-slate-500'
@@ -1047,9 +1051,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                 className="flex items-center justify-center will-change-transform"
               >
                 {weatherBgEnabled ? (
-                  <CloudSun className="w-3.5 h-3.5" />
+                  <CloudSun className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 ) : (
-                  <CloudOff className="w-3.5 h-3.5" />
+                  <CloudOff className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 )}
               </span>
             </button>
@@ -1058,7 +1062,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               type="button"
               {...bindActionButton(1)}
               onClick={onImmersiveWeather}
-              className={`${actionBaseClass} h-8 w-8 text-sky-600 dark:text-cyan-300`}
+              className={`${actionBaseClass} h-8 w-8 sm:h-9 sm:w-9 text-sky-600 dark:text-cyan-300`}
               title="沉浸式天气：隐藏标题栏和内容"
               aria-label="开启沉浸式天气"
             >
@@ -1068,7 +1072,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 }}
                 className="flex items-center justify-center will-change-transform"
               >
-                <Maximize2 className="w-3.5 h-3.5" />
+                <Maximize2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </span>
             </button>
 
@@ -1077,7 +1081,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               {...bindActionButton(2)}
               onClick={onMusicToggle}
               aria-pressed={musicEnabled}
-              className={`${actionBaseClass} h-8 w-8 ${
+              className={`${actionBaseClass} h-8 w-8 sm:h-9 sm:w-9 ${
                 musicEnabled
                   ? 'text-fuchsia-600 dark:text-fuchsia-300'
                   : 'text-slate-400 dark:text-slate-500'
@@ -1092,9 +1096,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                 className="flex items-center justify-center will-change-transform"
               >
                 {musicEnabled ? (
-                  <Music2 className="w-3.5 h-3.5" />
+                  <Music2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 ) : (
-                  <Music className="w-3.5 h-3.5" />
+                  <Music className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 )}
               </span>
             </button>
@@ -1103,7 +1107,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               type="button"
               {...bindActionButton(3)}
               onClick={onSoundToggle}
-              className={`${actionBaseClass} h-8 w-8 ${
+              className={`${actionBaseClass} h-8 w-8 sm:h-9 sm:w-9 ${
                 soundEnabled
                   ? 'text-slate-700 dark:text-slate-200'
                   : 'text-slate-400 dark:text-slate-500'
@@ -1118,9 +1122,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                 className="flex items-center justify-center will-change-transform"
               >
                 {soundEnabled ? (
-                  <Volume2 className="w-3.5 h-3.5" />
+                  <Volume2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 ) : (
-                  <VolumeX className="w-3.5 h-3.5" />
+                  <VolumeX className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 )}
               </span>
             </button>
@@ -1130,7 +1134,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               data-custom-sound
               {...bindActionButton(4)}
               onClick={onThemeToggle}
-              className={`${actionBaseClass} h-8 px-2.5 sm:px-3 text-xs font-mono font-semibold text-slate-900 dark:text-white [text-shadow:0_1px_6px_rgba(255,255,255,0.65)] dark:[text-shadow:0_1px_8px_rgba(2,6,23,0.75)]`}
+              className={`${actionBaseClass} h-8 w-8 px-0 sm:h-9 sm:w-auto sm:px-3.5 text-xs font-mono font-semibold text-slate-900 dark:text-white [text-shadow:0_1px_6px_rgba(255,255,255,0.65)] dark:[text-shadow:0_1px_8px_rgba(2,6,23,0.75)]`}
               title={`主题模式：${
                 themePreference === 'auto'
                   ? '自动'
