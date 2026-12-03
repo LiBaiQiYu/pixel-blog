@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CornerDownLeft, Image as ImageIcon, Terminal } from 'lucide-react';
 import { useLiveVideo } from '../hooks/useLiveVideo';
-import { LiquidPixelCard } from './LiquidPixelCard';
+import { TactileLiquidGlassCard } from './TactileLiquidGlassCard';
 import { LiveProgressRing } from './LiveProgressRing';
 import { PhotoSwiperDetail } from './PhotoSwiperDetail';
 import { GALLERY_CATEGORIES, GALLERY_PHOTOS } from '../data/gallery';
@@ -263,9 +263,11 @@ export const TerminalGalleryView: React.FC<TerminalGalleryViewProps> = ({
 
   return (
     <div className="flex w-full flex-1 min-h-0 flex-col">
-      <LiquidPixelCard
-        accent="emerald"
-        strong
+      <TactileLiquidGlassCard
+        accentRgb={[52, 211, 153]}
+        radius={20}
+        origin="top"
+        svgRefraction={false}
         className="flex-1 min-h-0 flex flex-col p-0 overflow-hidden"
         contentClassName="flex-1 min-h-0 flex flex-col"
       >
@@ -356,7 +358,7 @@ export const TerminalGalleryView: React.FC<TerminalGalleryViewProps> = ({
             click a record to open viewer
           </span>
         </div>
-      </LiquidPixelCard>
+      </TactileLiquidGlassCard>
 
       {active && (
         <PhotoSwiperDetail

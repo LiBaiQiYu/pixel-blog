@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <defs>
+    <radialGradient id="lb-bg" cx="28%" cy="22%" r="85%">
+      <stop offset="0%" stop-color="#172847" />
+      <stop offset="52%" stop-color="#0A1326" />
+      <stop offset="100%" stop-color="#040812" />
+    </radialGradient>
+    <radialGradient id="lb-glow-cyan" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.34" />
+      <stop offset="65%" stop-color="#38BDF8" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="lb-glow-pink" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#E879F9" stop-opacity="0.26" />
+      <stop offset="65%" stop-color="#E879F9" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#E879F9" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="lb-rim" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.96" />
+      <stop offset="30%" stop-color="#7DD3FC" stop-opacity="0.9" />
+      <stop offset="68%" stop-color="#38BDF8" stop-opacity="0.72" />
+      <stop offset="100%" stop-color="#E0F2FE" stop-opacity="0.92" />
+    </linearGradient>
+    <linearGradient id="lb-sheen" x1="3" y1="2" x2="22" y2="21" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.18" />
+      <stop offset="48%" stop-color="#7DD3FC" stop-opacity="0.05" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="lb-l-grad" x1="7" y1="7" x2="19" y2="25" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E0F2FE" />
+      <stop offset="35%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#0284C7" />
+    </linearGradient>
+    <linearGradient id="lb-b-grad" x1="12" y1="7" x2="25" y2="24" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="65%" stop-color="#F1F5F9" />
+      <stop offset="100%" stop-color="#CBD5E1" />
+    </linearGradient>
+    <clipPath id="lb-clip">
+      <rect x="2" y="2" width="28" height="28" rx="6.8" />
+    </clipPath>
+  </defs>
+
+  <!-- Deep liquid-glass squircle base -->
+  <rect x="1.25" y="1.25" width="29.5" height="29.5" rx="7.5" fill="url(#lb-bg)" />
+
+  <!-- Smooth soft internal cyan & magenta optical glows -->
+  <g clip-path="url(#lb-clip)">
+    <circle cx="9.5" cy="22" r="12" fill="url(#lb-glow-cyan)" />
+    <circle cx="24.5" cy="9" r="10" fill="url(#lb-glow-pink)" />
+    <path d="M2 2H24L13 18H2V2Z" fill="url(#lb-sheen)" />
+  </g>
+
+  <!-- Luminous liquid-glass outer rim -->
+  <rect x="1.5" y="1.5" width="29" height="29" rx="7.2" stroke="url(#lb-rim)" stroke-width="1.6" />
+  <rect x="2.8" y="2.8" width="26.4" height="26.4" rx="6" stroke="#38BDF8" stroke-opacity="0.22" stroke-width="0.6" />
+
+  <!-- Liquid Cyan 'L' (smooth refractive glass stroke) -->
+  <path
+    d="M7.2 7.5H9.6C10.15 7.5 10.6 7.95 10.6 8.5V20.5H18.1C18.65 20.5 19.1 20.95 19.1 21.5V23.4C19.1 23.95 18.65 24.4 18.1 24.4H7.2C6.65 24.4 6.2 23.95 6.2 23.4V8.5C6.2 7.95 6.65 7.5 7.2 7.5Z"
+    fill="url(#lb-l-grad)"
+  />
+  <!-- Specular inner rim highlight on L -->
+  <path
+    d="M7.2 8.2H9.3V9.1H7.6V22.9H18.2V23.7H7.2V8.2Z"
+    fill="#FFFFFF"
+    fill-opacity="0.45"
+  />
+
+  <!-- Stepped Pixel Crystal-White 'B' interlocking with L -->
+  <g shape-rendering="crispEdges">
+    <rect x="12" y="7" width="3" height="12" fill="url(#lb-b-grad)" />
+    <rect x="15" y="7" width="7" height="3" fill="url(#lb-b-grad)" />
+    <rect x="21" y="9" width="3" height="4" fill="url(#lb-b-grad)" />
+    <rect x="15" y="13" width="7" height="3" fill="url(#lb-b-grad)" />
+    <rect x="21" y="16" width="3" height="6" fill="url(#lb-b-grad)" />
+    <rect x="20" y="21" width="3" height="3" fill="url(#lb-b-grad)" />
+    <rect x="12" y="7" width="9" height="1" fill="#FFFFFF" />
+    <rect x="12" y="8" width="1" height="10" fill="#FFFFFF" fill-opacity="0.85" />
+
+    <!-- Top-right floating magenta pixel spark -->
+    <rect x="25" y="5" width="1" height="1" fill="#F472B6" />
+    <rect x="25" y="7" width="1" height="1" fill="#E879F9" />
+    <rect x="24" y="6" width="1" height="1" fill="#F472B6" />
+    <rect x="26" y="6" width="1" height="1" fill="#E879F9" />
+    <rect x="25" y="6" width="1" height="1" fill="#FFFFFF" />
+  </g>
+</svg>

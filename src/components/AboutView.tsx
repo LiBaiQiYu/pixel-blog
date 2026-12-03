@@ -16,7 +16,6 @@ import {
   TerminalDomainOriginEgg,
 } from './DomainOriginEgg';
 import { GearShowcase, TerminalGearShowcase } from './GearShowcase';
-import { LiquidPixelCard } from './LiquidPixelCard';
 import { LiquidGlassButton } from './LiquidGlassControls';
 import { TactileLiquidGlassCard } from './TactileLiquidGlassCard';
 import {
@@ -223,9 +222,11 @@ export const AboutView: React.FC<AboutViewProps> = ({
     return (
       <>
         <div className="flex w-full flex-1 min-h-0 flex-col">
-          <LiquidPixelCard
-            accent="emerald"
-            strong
+          <TactileLiquidGlassCard
+            accentRgb={[52, 211, 153]}
+            radius={20}
+            origin="top"
+            svgRefraction={false}
             className="flex-1 min-h-0 flex flex-col p-0 overflow-hidden"
             contentClassName="flex-1 min-h-0 flex flex-col"
           >
@@ -390,7 +391,7 @@ export const AboutView: React.FC<AboutViewProps> = ({
                 <SocialLinks terminal />
               </section>
             </div>
-          </LiquidPixelCard>
+          </TactileLiquidGlassCard>
         </div>
         {videoOpen && (
           <AvatarVideoModal

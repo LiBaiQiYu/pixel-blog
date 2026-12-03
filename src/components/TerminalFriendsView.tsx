@@ -10,7 +10,7 @@ import {
   Terminal,
   X,
 } from 'lucide-react';
-import { LiquidPixelCard } from './LiquidPixelCard';
+import { TactileLiquidGlassCard } from './TactileLiquidGlassCard';
 import { FriendAvatar } from './FriendAvatar';
 import {
   fetchFriends,
@@ -548,9 +548,11 @@ export const TerminalFriendsView: React.FC<TerminalFriendsViewProps> = ({
 
   return (
     <div className="flex w-full flex-1 min-h-0 flex-col">
-      <LiquidPixelCard
-        accent="emerald"
-        strong
+      <TactileLiquidGlassCard
+        accentRgb={[52, 211, 153]}
+        radius={20}
+        origin="top"
+        svgRefraction={false}
         className="flex flex-1 min-h-0 flex-col overflow-hidden p-0"
         contentClassName="flex flex-1 min-h-0 flex-col"
       >
@@ -836,7 +838,7 @@ export const TerminalFriendsView: React.FC<TerminalFriendsViewProps> = ({
               : 'request queued · reply from the admin panel'}
           </div>
         )}
-      </LiquidPixelCard>
+      </TactileLiquidGlassCard>
     </div>
   );
 };

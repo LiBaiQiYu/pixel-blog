@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useId, useMemo } from 'react';
 
 export type CoverArtType =
   | 'auto'
@@ -258,23 +258,171 @@ export const PixelHeart: React.FC<{ filled?: boolean; className?: string }> = ({
 
 export const PixelLogoMark: React.FC<{ className?: string }> = ({
   className = 'w-8 h-8',
-}) => (
-  <svg
-    viewBox="0 0 16 16"
-    fill="none"
-    shapeRendering="crispEdges"
-    className={`pixelated ${className}`}
-  >
-    <rect x="2" y="1" width="12" height="14" fill="#0EA5E9" fillOpacity="0.2" />
-    <rect x="3" y="2" width="10" height="12" fill="#38BDF8" fillOpacity="0.25" />
-    <rect x="3" y="3" width="2" height="10" fill="#38BDF8" />
-    <rect x="5" y="3" width="4" height="2" fill="#38BDF8" />
-    <rect x="8" y="5" width="2" height="3" fill="#38BDF8" />
-    <rect x="5" y="7" width="4" height="2" fill="#38BDF8" />
-    <rect x="10" y="10" width="3" height="3" fill="#F472B6" />
-    <rect x="4" y="4" width="2" height="1" fill="#FFFFFF" />
-  </svg>
-);
+}) => {
+  const uid = useId().replace(/:/g, '');
+  const bgId = `lb-bg-${uid}`;
+  const glowCyanId = `lb-gc-${uid}`;
+  const glowPinkId = `lb-gp-${uid}`;
+  const rimId = `lb-rim-${uid}`;
+  const sheenId = `lb-sheen-${uid}`;
+  const lGradId = `lb-l-${uid}`;
+  const bGradId = `lb-b-${uid}`;
+  const clipId = `lb-clip-${uid}`;
+
+  return (
+    <svg
+      viewBox="0 0 32 32"
+      fill="none"
+      className={className}
+      aria-hidden="true"
+    >
+      <defs>
+        <radialGradient id={bgId} cx="28%" cy="22%" r="85%">
+          <stop offset="0%" stopColor="#172847" />
+          <stop offset="52%" stopColor="#0A1326" />
+          <stop offset="100%" stopColor="#040812" />
+        </radialGradient>
+        <radialGradient id={glowCyanId} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.34" />
+          <stop offset="65%" stopColor="#38BDF8" stopOpacity="0.08" />
+          <stop offset="100%" stopColor="#38BDF8" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id={glowPinkId} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#E879F9" stopOpacity="0.26" />
+          <stop offset="65%" stopColor="#E879F9" stopOpacity="0.06" />
+          <stop offset="100%" stopColor="#E879F9" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient
+          id={rimId}
+          x1="2"
+          y1="2"
+          x2="30"
+          y2="30"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.96" />
+          <stop offset="30%" stopColor="#7DD3FC" stopOpacity="0.9" />
+          <stop offset="68%" stopColor="#38BDF8" stopOpacity="0.72" />
+          <stop offset="100%" stopColor="#E0F2FE" stopOpacity="0.92" />
+        </linearGradient>
+        <linearGradient
+          id={sheenId}
+          x1="3"
+          y1="2"
+          x2="22"
+          y2="21"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.18" />
+          <stop offset="48%" stopColor="#7DD3FC" stopOpacity="0.05" />
+          <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+        </linearGradient>
+        <linearGradient
+          id={lGradId}
+          x1="7"
+          y1="7"
+          x2="19"
+          y2="25"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0%" stopColor="#E0F2FE" />
+          <stop offset="35%" stopColor="#38BDF8" />
+          <stop offset="100%" stopColor="#0284C7" />
+        </linearGradient>
+        <linearGradient
+          id={bGradId}
+          x1="12"
+          y1="7"
+          x2="25"
+          y2="24"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0%" stopColor="#FFFFFF" />
+          <stop offset="65%" stopColor="#F1F5F9" />
+          <stop offset="100%" stopColor="#CBD5E1" />
+        </linearGradient>
+        <clipPath id={clipId}>
+          <rect x="2" y="2" width="28" height="28" rx="6.8" />
+        </clipPath>
+      </defs>
+
+      {/* Deep liquid-glass squircle base */}
+      <rect
+        x="1.25"
+        y="1.25"
+        width="29.5"
+        height="29.5"
+        rx="7.5"
+        fill={`url(#${bgId})`}
+      />
+
+      {/* Smooth soft internal cyan & magenta optical glows */}
+      <g clipPath={`url(#${clipId})`}>
+        <circle cx="9.5" cy="22" r="12" fill={`url(#${glowCyanId})`} />
+        <circle cx="24.5" cy="9" r="10" fill={`url(#${glowPinkId})`} />
+        <path d="M2 2H24L13 18H2V2Z" fill={`url(#${sheenId})`} />
+      </g>
+
+      {/* Luminous liquid-glass outer rim */}
+      <rect
+        x="1.5"
+        y="1.5"
+        width="29"
+        height="29"
+        rx="7.2"
+        stroke={`url(#${rimId})`}
+        strokeWidth="1.6"
+      />
+      <rect
+        x="2.8"
+        y="2.8"
+        width="26.4"
+        height="26.4"
+        rx="6"
+        stroke="#38BDF8"
+        strokeOpacity="0.22"
+        strokeWidth="0.6"
+      />
+
+      {/* Liquid Cyan 'L' (smooth refractive glass stroke) */}
+      <path
+        d="M7.2 7.5H9.6C10.15 7.5 10.6 7.95 10.6 8.5V20.5H18.1C18.65 20.5 19.1 20.95 19.1 21.5V23.4C19.1 23.95 18.65 24.4 18.1 24.4H7.2C6.65 24.4 6.2 23.95 6.2 23.4V8.5C6.2 7.95 6.65 7.5 7.2 7.5Z"
+        fill={`url(#${lGradId})`}
+      />
+      <path
+        d="M7.2 8.2H9.3V9.1H7.6V22.9H18.2V23.7H7.2V8.2Z"
+        fill="#FFFFFF"
+        fillOpacity="0.45"
+      />
+
+      {/* Stepped Pixel Crystal-White 'B' interlocking with L */}
+      <g shapeRendering="crispEdges">
+        <rect x="12" y="7" width="3" height="12" fill={`url(#${bGradId})`} />
+        <rect x="15" y="7" width="7" height="3" fill={`url(#${bGradId})`} />
+        <rect x="21" y="9" width="3" height="4" fill={`url(#${bGradId})`} />
+        <rect x="15" y="13" width="7" height="3" fill={`url(#${bGradId})`} />
+        <rect x="21" y="16" width="3" height="6" fill={`url(#${bGradId})`} />
+        <rect x="20" y="21" width="3" height="3" fill={`url(#${bGradId})`} />
+        <rect x="12" y="7" width="9" height="1" fill="#FFFFFF" />
+        <rect
+          x="12"
+          y="8"
+          width="1"
+          height="10"
+          fill="#FFFFFF"
+          fillOpacity="0.85"
+        />
+
+        {/* Top-right floating magenta pixel spark */}
+        <rect x="25" y="5" width="1" height="1" fill="#F472B6" />
+        <rect x="25" y="7" width="1" height="1" fill="#E879F9" />
+        <rect x="24" y="6" width="1" height="1" fill="#F472B6" />
+        <rect x="26" y="6" width="1" height="1" fill="#E879F9" />
+        <rect x="25" y="6" width="1" height="1" fill="#FFFFFF" />
+      </g>
+    </svg>
+  );
+};
 
 export const PixelPostCover: React.FC<{
   type?: CoverArtType;

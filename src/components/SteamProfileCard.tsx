@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ExternalLink, Gamepad2 } from 'lucide-react';
-import { LiquidPixelCard } from './LiquidPixelCard';
 import { LiquidGlassButton } from './LiquidGlassControls';
 import { TactileLiquidGlassCard } from './TactileLiquidGlassCard';
 import { SteamGameArt } from './SteamGameArt';

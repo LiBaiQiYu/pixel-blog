@@ -6,7 +6,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { BlogPost, ThemeMode, ThemePreference } from '../types/blog';
-import { LiquidPixelCard } from './LiquidPixelCard';
+import { TactileLiquidGlassCard } from './TactileLiquidGlassCard';
 import {
   PixelHeart,
   PixelPostCover,
@@ -906,9 +906,11 @@ export const TerminalBlogView: React.FC<TerminalBlogViewProps> = ({
 
   return (
     <div className="w-full flex-1 min-h-0 flex flex-col">
-      <LiquidPixelCard
-        accent="emerald"
-        strong
+      <TactileLiquidGlassCard
+        accentRgb={[52, 211, 153]}
+        radius={20}
+        origin="top"
+        svgRefraction={false}
         className="flex-1 min-h-0 flex flex-col p-0 overflow-hidden"
         contentClassName="flex-1 min-h-0 flex flex-col"
       >
@@ -1019,7 +1021,7 @@ export const TerminalBlogView: React.FC<TerminalBlogViewProps> = ({
             <CornerDownLeft className="w-3.5 h-3.5" />
           </button>
         </div>
-      </LiquidPixelCard>
+      </TactileLiquidGlassCard>
     </div>
   );
 };

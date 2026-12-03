@@ -1229,9 +1229,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={onResetHome}
               className="flex items-center gap-1.5 sm:gap-2.5 text-left group focus:outline-none shrink-0"
             >
-              <div className="relative p-1 sm:p-1.5 rounded-xl bg-slate-900/90 dark:bg-slate-950/95 border border-sky-400/35 shadow-inner group-hover:scale-105 transition-transform">
-                <PixelLogoMark className="w-4 h-4 sm:w-5 sm:h-5" />
-              </div>
+              <PixelLogoMark className="w-7 h-7 sm:w-8 sm:h-8 shrink-0 drop-shadow-[0_2px_8px_rgba(56,189,248,0.28)] group-hover:scale-105 transition-transform" />
               <div className="flex items-baseline gap-2">
                 <span
                   className={`font-bold text-[13.5px] sm:text-base whitespace-nowrap tracking-wide text-slate-950 dark:text-white [text-shadow:0_0_10px_rgba(255,255,255,0.95),0_1px_3px_rgba(255,255,255,0.85)] dark:[text-shadow:0_1px_10px_rgba(2,6,23,0.9)] ${
