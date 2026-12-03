@@ -575,8 +575,16 @@ export const PixelWeatherBackground: React.FC<PixelWeatherBackgroundProps> = ({
       snowMeltAcc = 0;
     };
 
+    let lastResizeWidth = 0;
     const resize = () => {
-      cols = Math.max(64, Math.ceil(window.innerWidth / PIXEL));
+      const nextWidth = window.innerWidth;
+      // On mobile Safari, collapsing/expanding the bottom toolbar fires a height-only resize.
+      // Skip reallocating the canvas & resetting particles mid-scroll when width is unchanged.
+      if (lastResizeWidth > 0 && nextWidth === lastResizeWidth && nextWidth < 768) {
+        return;
+      }
+      lastResizeWidth = nextWidth;
+      cols = Math.max(64, Math.ceil(nextWidth / PIXEL));
       rows = Math.max(64, Math.ceil(window.innerHeight / PIXEL));
       canvas.width = cols;
       canvas.height = rows;

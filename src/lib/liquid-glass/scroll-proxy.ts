@@ -274,14 +274,19 @@ function resolveDrawableImage(img: HTMLImageElement): DrawableBitmap | null {
     return { source: img, width: img.naturalWidth, height: img.naturalHeight };
   }
 
-  // Test once if the live DOM <img> is already untainted (e.g. had crossOrigin="anonymous")
-  let directSafe = imgDirectSafeCache.get(img);
-  if (directSafe === undefined) {
-    directSafe = verifyImageUntainted(img);
-    imgDirectSafeCache.set(img, directSafe);
-  }
-  if (directSafe) {
-    return { source: img, width: img.naturalWidth, height: img.naturalHeight };
+  // Cross-origin <img> without crossOrigin attribute always taints canvas;
+  // skip synchronous GPU->CPU getImageData() readback and go straight to CORS clone cache.
+  const hasCorsAttr =
+    img.crossOrigin === 'anonymous' || img.crossOrigin === 'use-credentials';
+  if (hasCorsAttr) {
+    let directSafe = imgDirectSafeCache.get(img);
+    if (directSafe === undefined) {
+      directSafe = verifyImageUntainted(img);
+      imgDirectSafeCache.set(img, directSafe);
+    }
+    if (directSafe) {
+      return { source: img, width: img.naturalWidth, height: img.naturalHeight };
+    }
   }
 
   // Check or kick off a clean background CORS clone
@@ -531,10 +536,6 @@ function getVectorSvgBitmap(
           return;
         }
         octx.drawImage(img, 0, 0, cw, ch);
-        if (!verifyImageUntainted(off)) {
-          vectorSvgCache.set(svg, { key, status: 'failed' });
-          return;
-        }
         vectorSvgCache.set(svg, { key, status: 'ready', canvas: off });
         notifyAllAssetReady();
       } catch {

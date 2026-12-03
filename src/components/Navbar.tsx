@@ -440,6 +440,9 @@ export const Navbar: React.FC<NavbarProps> = ({
         Math.abs(currentScrollY - lastCapturedScrollY) > 0.25;
       let scrollProxyUploaded = false;
       if (scrollDirtyRef.current || scrollMoved) {
+        if (scrollMoved) {
+          scrollActiveUntil = Math.max(scrollActiveUntil, now + 500);
+        }
         scrollDirtyRef.current = false;
         lastCapturedScrollY = currentScrollY;
         const bandRect = new DOMRect(bandLeft, bandTop, bandWidth, bandHeight);
@@ -762,6 +765,12 @@ export const Navbar: React.FC<NavbarProps> = ({
       if (now < layoutBurstUntilRef.current) return true;
       if (now < scrollActiveUntil) return true;
       if (scrollDirtyRef.current) return true;
+      if (
+        lastCapturedScrollY >= 0 &&
+        Math.abs(window.scrollY - lastCapturedScrollY) > 0.25
+      ) {
+        return true;
+      }
       if (!tabSpringRef.current.isSettled()) return true;
       for (let i = 0; i < buttonSpringsRef.current.length; i++) {
         if (!buttonSpringsRef.current[i].isSettled()) return true;
@@ -827,20 +836,27 @@ export const Navbar: React.FC<NavbarProps> = ({
     if (mobileNavRef.current) ro.observe(mobileNavRef.current);
 
     const onScroll = () => {
-      scrollActiveUntil = performance.now() + 320;
+      scrollActiveUntil = performance.now() + 500;
       scrollDirtyRef.current = true;
       wakeLoop();
     };
 
     const onTouchActivity = () => {
-      scrollActiveUntil = performance.now() + 320;
+      scrollActiveUntil = performance.now() + 500;
       wakeLoop();
     };
 
+    let lastResizeWidth = window.innerWidth;
     const onResize = () => {
-      styleCache.dirty = true;
+      const nextWidth = window.innerWidth;
+      // On iPhone Safari, collapsing/expanding the bottom address bar during scroll
+      // fires a height-only resize. Skip style reflows & Tab texture rebuilds when width is unchanged.
+      if (nextWidth !== lastResizeWidth) {
+        lastResizeWidth = nextWidth;
+        styleCache.dirty = true;
+        engine?.invalidateTabLabels();
+      }
       scrollDirtyRef.current = true;
-      engine?.invalidateTabLabels();
       wakeLoop();
     };
 
@@ -893,6 +909,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('touchstart', onTouchActivity, { passive: true });
     window.addEventListener('touchmove', onTouchActivity, { passive: true });
+    window.addEventListener('touchend', onTouchActivity, { passive: true });
     window.addEventListener('resize', onResize, { passive: true });
     window.addEventListener('pointermove', onPointerMoveWindow, { passive: true });
     document.addEventListener('visibilitychange', onVisibilityChange);
@@ -925,6 +942,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('touchstart', onTouchActivity);
       window.removeEventListener('touchmove', onTouchActivity);
+      window.removeEventListener('touchend', onTouchActivity);
       window.removeEventListener('resize', onResize);
       window.removeEventListener('pointermove', onPointerMoveWindow);
       document.removeEventListener('visibilitychange', onVisibilityChange);
@@ -1169,17 +1187,18 @@ export const Navbar: React.FC<NavbarProps> = ({
     : 'liquid-pill relative flex items-center justify-center rounded-full transition-colors';
 
   return (
-    <header
-      className={`${
-        viewMode !== 'terminal'
-          ? 'sticky top-[max(0.75rem,env(safe-area-inset-top))] sm:top-4'
-          : 'relative'
-      } mt-3 sm:mt-4 shrink-0 z-40 px-3 sm:px-6 lg:px-8 max-w-6xl w-full mx-auto transition-all duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
-        concealed
-          ? '-translate-y-[190%] opacity-0 pointer-events-none'
-          : 'translate-y-0 opacity-100'
-      }`}
-    >
+    <>
+      <header
+        className={`${
+          viewMode !== 'terminal'
+            ? 'fixed inset-x-0 top-[max(0.75rem,env(safe-area-inset-top))] sm:top-4'
+            : 'relative mt-3 sm:mt-4'
+        } shrink-0 z-40 px-3 sm:px-6 lg:px-8 max-w-6xl w-full mx-auto transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
+          concealed
+            ? '-translate-y-[190%] opacity-0 pointer-events-none'
+            : 'translate-y-0 opacity-100'
+        }`}
+      >
       <div
         ref={shellRef}
         className={`relative flex flex-col gap-2 sm:gap-2.5 rounded-2xl md:rounded-full px-3 py-2 sm:px-4 sm:py-2.5 ${
@@ -2028,5 +2047,12 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
       </div>
     </header>
+      {viewMode !== 'terminal' && (
+        <div
+          aria-hidden="true"
+          className="shrink-0 pointer-events-none h-[calc(112px+max(0.75rem,env(safe-area-inset-top)))] sm:h-[136px] md:h-[88px]"
+        />
+      )}
+    </>
   );
 };
