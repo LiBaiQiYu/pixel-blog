@@ -16,6 +16,7 @@ import {
   type SteamGame,
   type SteamSummary,
 } from '../lib/steam';
+import { useLocale } from '../lib/i18n';
 
 interface SteamLibraryModalProps {
   open: boolean;
@@ -29,7 +30,8 @@ const GameRow: React.FC<{
   index: number;
   game: SteamGame;
   maxMinutes: number;
-}> = ({ index, game, maxMinutes }) => {
+  locale: 'zh' | 'en';
+}> = ({ index, game, maxMinutes, locale }) => {
   const width =
     maxMinutes > 0 ? Math.max(3, (game.minutes / maxMinutes) * 100) : 0;
 
@@ -61,8 +63,12 @@ const GameRow: React.FC<{
           </span>
           <span className="font-mono text-[9px] text-slate-400 dark:text-slate-500">
             {game.twoWeekMinutes > 0
-              ? `近两周 ${formatPlaytime(game.twoWeekMinutes)}`
-              : '近两周 未玩'}
+              ? locale === 'en'
+                ? `2w: ${formatPlaytime(game.twoWeekMinutes)}`
+                : `近两周 ${formatPlaytime(game.twoWeekMinutes)}`
+              : locale === 'en'
+                ? 'Not played in 2w'
+                : '近两周 未玩'}
           </span>
           {game.lastPlayed > 0 && (
             <span className="ml-auto shrink-0 font-mono text-[9px] text-slate-400 dark:text-slate-500">
@@ -82,10 +88,11 @@ export const SteamLibraryModal: React.FC<SteamLibraryModalProps> = ({
   onClose,
   onSourceVisibilityChange,
 }) => {
+  const { locale, pick } = useLocale();
   const { profile, level, library, community } = summary;
-  const country = countryLabel(profile?.countryCode ?? null);
-  const joined = profile ? formatJoinedAt(profile.createdAt) : null;
-  const lastOnline = profile ? formatRelative(profile.lastLogOff) : null;
+  const country = countryLabel(profile?.countryCode ?? null, locale);
+  const joined = profile ? formatJoinedAt(profile.createdAt, locale) : null;
+  const lastOnline = profile ? formatRelative(profile.lastLogOff, locale) : null;
   const progress = level ? levelProgress(level) : null;
 
   // Older cached payloads may miss these fields; never let the modal crash.
@@ -140,7 +147,7 @@ export const SteamLibraryModal: React.FC<SteamLibraryModalProps> = ({
       open={open}
       originRect={originRect}
       onClose={onClose}
-      ariaLabel="Steam 游戏档案"
+      ariaLabel={pick('Steam 游戏档案', 'Steam Library')}
       targetWidth={960}
       targetHeight={700}
       lockScroll
@@ -157,15 +164,13 @@ export const SteamLibraryModal: React.FC<SteamLibraryModalProps> = ({
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-sky-400/20 px-4 py-2.5 dark:border-white/10">
           <div className="flex min-w-0 items-center gap-2 font-mono text-[9px] tracking-[0.18em] text-sky-600 dark:text-cyan-300">
             <span className="h-1.5 w-1.5 bg-sky-500 dark:bg-cyan-400" />
-            STEAM ARCHIVE
-            <span className="text-slate-300 dark:text-slate-600">//</span>
-            <span className="text-slate-500 dark:text-slate-400">游戏档案</span>
+            {pick('Steam 游戏档案', 'STEAM ARCHIVE')}
           </div>
           <LiquidGlassButton
             type="button"
             accent="rose"
             onClick={onClose}
-            aria-label="关闭"
+            aria-label={pick('关闭', 'Close')}
             className="h-8 w-8 rounded-full text-slate-500 hover:text-rose-500 dark:text-slate-300 dark:hover:text-rose-300"
           >
             <X className="h-3.5 w-3.5" />
@@ -176,8 +181,8 @@ export const SteamLibraryModal: React.FC<SteamLibraryModalProps> = ({
         <section className="space-y-2.5">
           <SectionHeader
             index="01"
-            title="档案"
-            hint={profile ? steamStateLabel(profile.state) : undefined}
+            title={pick('档案', 'Profile')}
+            hint={profile ? steamStateLabel(profile.state, locale) : undefined}
           />
           {profile ? (
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -213,8 +218,8 @@ export const SteamLibraryModal: React.FC<SteamLibraryModalProps> = ({
                   </div>
                   <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[9px] text-slate-500 dark:text-slate-400">
                     {country && <span>{country}</span>}
-                    {joined && <span>{joined}加入</span>}
-                    {lastOnline && <span>最后在线 {lastOnline}</span>}
+                    {joined && <span>{pick(`${joined}加入`, `Joined ${joined}`)}</span>}
+                    {lastOnline && <span>{pick(`最后在线 ${lastOnline}`, `Last online ${lastOnline}`)}</span>}
                     <span className="text-slate-400 dark:text-slate-500">
                       {profile.steamId}
                     </span>
@@ -225,7 +230,7 @@ export const SteamLibraryModal: React.FC<SteamLibraryModalProps> = ({
                 {profile.currentGame && (
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/10 px-2.5 py-1 font-mono text-[9px] text-emerald-700 dark:text-emerald-300">
                     <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
-                    正在玩 {profile.currentGame.name}
+                    {pick(`正在玩 ${profile.currentGame.name}`, `Playing ${profile.currentGame.name}`)}
                   </span>
                 )}
                 <LiquidGlassButton
@@ -237,14 +242,14 @@ export const SteamLibraryModal: React.FC<SteamLibraryModalProps> = ({
                   className="rounded-full px-3 py-1 font-mono text-[9px] text-sky-700 dark:text-cyan-200"
                   contentClassName="gap-1.5"
                 >
-                  Steam 主页
+                  {pick('Steam 主页', 'Steam Profile')}
                   <ExternalLink className="h-2.5 w-2.5" />
                 </LiquidGlassButton>
               </div>
             </div>
           ) : (
             <p className="font-mono text-[10px] text-slate-500">
-              资料不可见（个人资料设为私密）
+              {pick('资料不可见（个人资料设为私密）', 'Profile is private')}
             </p>
           )}
         </section>
@@ -253,33 +258,33 @@ export const SteamLibraryModal: React.FC<SteamLibraryModalProps> = ({
           <section className="space-y-2.5">
             <SectionHeader
               index="02"
-              title="数据总览"
-              hint={`${library.totalGames} 款在库`}
+              title={pick('数据总览', 'Overview')}
+              hint={pick(`${library.totalGames} 款在库`, `${library.totalGames} owned`)}
             />
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <StatTile
-                label="总时长"
+                label={pick('总时长', 'TOTAL')}
                 value={formatPlaytime(library.totalMinutes)}
-                hint={`≈ ${Math.round(library.totalMinutes / 1440)} 天`}
+                hint={pick(`≈ ${Math.round(library.totalMinutes / 1440)} 天`, `≈ ${Math.round(library.totalMinutes / 1440)} days`)}
               />
               <StatTile
-                label="游戏数"
+                label={pick('游戏数', 'GAMES')}
                 value={String(library.totalGames)}
-                hint={`玩过 ${library.playedGames} 款`}
+                hint={pick(`玩过 ${library.playedGames} 款`, `${library.playedGames} played`)}
               />
               <StatTile
-                label="近两周"
+                label={pick('近两周', 'PAST 2W')}
                 value={formatPlaytime(library.twoWeekMinutes)}
-                hint="滚动 14 天"
+                hint={pick('滚动 14 天', 'Rolling 14 days')}
               />
               <StatTile
-                label="平均每款"
+                label={pick('平均每款', 'AVG / GAME')}
                 value={`${formatHours(
                   library.playedGames > 0
                     ? Math.round(library.totalMinutes / library.playedGames)
                     : 0
                 )}h`}
-                hint="按玩过的游戏算"
+                hint={pick('按玩过的游戏算', 'Across played games')}
               />
             </div>
 
@@ -287,7 +292,7 @@ export const SteamLibraryModal: React.FC<SteamLibraryModalProps> = ({
               <div className="rounded-xl border border-sky-400/20 bg-white/40 px-3 py-2.5 dark:border-cyan-400/15 dark:bg-slate-950/40">
                 <div className="flex items-baseline justify-between gap-2 font-mono text-[9px] text-slate-500 dark:text-slate-400">
                   <span>
-                    等级 LV.{level.level} → LV.{level.level + 1}
+                    {pick('等级', 'Level')} LV.{level.level} → LV.{level.level + 1}
                   </span>
                   <span>
                     {progress.current.toLocaleString('en-US')} /{' '}
@@ -301,8 +306,10 @@ export const SteamLibraryModal: React.FC<SteamLibraryModalProps> = ({
                   />
                 </div>
                 <div className="mt-1 font-mono text-[8px] text-slate-400 dark:text-slate-500">
-                  总 XP {level.xp.toLocaleString('en-US')} · 徽章{' '}
-                  {level.badgeCount}
+                  {pick(
+                    `总 XP ${level.xp.toLocaleString('en-US')} · 徽章 ${level.badgeCount}`,
+                    `Total XP ${level.xp.toLocaleString('en-US')} · Badges ${level.badgeCount}`
+                  )}
                 </div>
               </div>
             )}
@@ -338,7 +345,7 @@ export const SteamLibraryModal: React.FC<SteamLibraryModalProps> = ({
           <section className="space-y-2">
             <SectionHeader
               index="03"
-              title="游戏时长"
+              title={pick('游戏时长', 'Top Playtime')}
               hint={`TOP ${topGames.length}`}
             />
             <div className="space-y-0.5">
@@ -348,6 +355,7 @@ export const SteamLibraryModal: React.FC<SteamLibraryModalProps> = ({
                   index={index + 1}
                   game={game}
                   maxMinutes={topGames[0]?.minutes ?? 0}
+                  locale={locale}
                 />
               ))}
             </div>
@@ -356,7 +364,7 @@ export const SteamLibraryModal: React.FC<SteamLibraryModalProps> = ({
 
         {library && recentGames.length > 0 && (
           <section className="space-y-2">
-            <SectionHeader index="04" title="最近在玩" hint="近 14 天" />
+            <SectionHeader index="04" title={pick('最近在玩', 'Recently Played')} hint={pick('近 14 天', 'Last 14d')} />
             <div className="flex gap-2 overflow-x-auto pb-1">
               {recentGames.map((game) => (
                 <div key={game.appid} className="w-28 shrink-0">
@@ -378,44 +386,46 @@ export const SteamLibraryModal: React.FC<SteamLibraryModalProps> = ({
         )}
 
         <section className="space-y-2">
-          <SectionHeader index="05" title="社区与徽章" />
+          <SectionHeader index="05" title={pick('社区与徽章', 'Community & Badges')} />
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <MiniStat
-              label="徽章"
-              value={level ? `${level.badgeCount} 枚` : '—'}
+              label={pick('徽章', 'BADGES')}
+              value={level ? pick(`${level.badgeCount} 枚`, String(level.badgeCount)) : '—'}
             />
             <MiniStat
-              label="好友"
+              label={pick('好友', 'FRIENDS')}
               value={
-                community?.friends != null ? String(community.friends) : '未公开'
+                community?.friends != null ? String(community.friends) : pick('未公开', 'Private')
               }
             />
             <MiniStat
-              label="群组"
+              label={pick('群组', 'GROUPS')}
               value={
-                community?.groups != null ? String(community.groups) : '未公开'
+                community?.groups != null ? String(community.groups) : pick('未公开', 'Private')
               }
             />
             <MiniStat
-              label="封禁"
+              label={pick('封禁', 'BANS')}
               value={
                 community
                   ? banned
-                    ? `有记录（${community.gameBans}）`
-                    : '无记录'
+                    ? pick(`有记录（${community.gameBans}）`, `Recorded (${community.gameBans})`)
+                    : pick('无记录', 'Clean')
                   : '—'
               }
               ok={community ? !banned : undefined}
             />
           </div>
           <p className="font-mono text-[9px] leading-relaxed text-slate-400 dark:text-slate-500">
-            徽章图片与展柜属于 Steam 社区页面数据，Web API
-            不提供，这里只展示可获取的统计值。
+            {pick(
+              '徽章图片与展柜属于 Steam 社区页面数据，Web API 不提供，这里只展示可获取的统计值。',
+              'Badge artwork and showcases are only on Steam community pages; showing available Web API stats.'
+            )}
           </p>
         </section>
 
         <div className="border-t border-slate-200/60 pt-3 font-mono text-[9px] text-slate-400 dark:border-white/10 dark:text-slate-500">
-          数据来源 Steam Web API · 服务端缓存 10 分钟 · 更新于{' '}
+          {pick('数据来源 Steam Web API · 服务端缓存 10 分钟 · 更新于 ', 'Data from Steam Web API · 10m cache · Updated ')}
           {formatDate(Math.floor(summary.updatedAt / 1000)) ?? '—'}
         </div>
       </div>

@@ -26,6 +26,12 @@ import {
 } from './PixelArtwork';
 import { ArticleModal } from './ArticleModal';
 import { WeatherWidget } from './WeatherWidget';
+import {
+  formatMonthGroup,
+  localizePost,
+  translateCategory,
+  useLocale,
+} from '../lib/i18n';
 
 const POST_ACCENT_RGB: Record<BlogPost['accent'], [number, number, number]> = {
   cyan: [56, 189, 248],
@@ -58,10 +64,8 @@ interface StandardBlogViewProps {
   backOriginRef?: React.RefObject<HTMLButtonElement | null>;
 }
 
-function formatYearMonthLabel(ym: string): string {
-  const [year, month] = ym.split('-');
-  if (!year || !month) return ym;
-  return `${year} 年 ${month} 月`;
+function formatYearMonthLabel(ym: string, locale: 'zh' | 'en' = 'zh'): string {
+  return formatMonthGroup(ym, locale);
 }
 
 export const StandardBlogView: React.FC<StandardBlogViewProps> = ({
@@ -86,6 +90,7 @@ export const StandardBlogView: React.FC<StandardBlogViewProps> = ({
   onSetWeatherPreviewHour,
   backOriginRef,
 }) => {
+  const { locale, pick } = useLocale();
   const [activeCategory, setActiveCategory] = useState<PostCategory>('ALL');
   const [activeYearMonth, setActiveYearMonth] = useState<string>('ALL');
   const [layoutStyle, setLayoutStyle] = useState<'timeline' | 'grid'>(
@@ -98,6 +103,11 @@ export const StandardBlogView: React.FC<StandardBlogViewProps> = ({
     null
   );
   const [cardSeedDraft, setCardSeedDraft] = useState<string>('');
+
+  const localizedPosts = useMemo(
+    () => posts.map((post) => localizePost(post, locale)),
+    [posts, locale]
+  );
 
   // Dynamically derive categories from existing posts
   const categories = useMemo(() => {
@@ -118,10 +128,11 @@ export const StandardBlogView: React.FC<StandardBlogViewProps> = ({
     });
     return Array.from(map.entries()).map(([ym, count]) => ({
       ym,
-      label: formatYearMonthLabel(ym),
+      label:
+        locale === 'en' ? formatMonthGroup(ym, 'en') : formatYearMonthLabel(ym),
       count,
     }));
-  }, [posts]);
+  }, [posts, locale]);
 
   const yearMonthGroups = useMemo(() => {
     const groups = new Map<
@@ -145,14 +156,14 @@ export const StandardBlogView: React.FC<StandardBlogViewProps> = ({
 
   const activeArchiveLabel =
     activeYearMonth === 'ALL'
-      ? `全部归档 (${posts.length})`
+      ? pick(`全部归档 (${posts.length})`, `All Archives (${posts.length})`)
       : /^\d{4}$/.test(activeYearMonth)
-        ? `${activeYearMonth} 全年`
+        ? pick(`${activeYearMonth} 全年`, `${activeYearMonth} (All)`)
         : yearMonthBuckets.find((bucket) => bucket.ym === activeYearMonth)
             ?.label ?? activeYearMonth;
 
   const filteredPosts = useMemo(() => {
-    return [...posts]
+    return [...localizedPosts]
       .sort((a, b) => b.date.localeCompare(a.date))
       .filter((post) => {
         const matchesCat =
@@ -169,22 +180,30 @@ export const StandardBlogView: React.FC<StandardBlogViewProps> = ({
           post.tags.some((t) => t.toLowerCase().includes(q));
         return matchesCat && matchesYM && matchesSearch;
       });
-  }, [posts, activeCategory, activeYearMonth, searchQuery]);
+  }, [localizedPosts, activeCategory, activeYearMonth, searchQuery]);
 
   // Group filteredPosts by YYYY-MM for the Timeline Archive
   const groupedByYearMonth = useMemo(() => {
-    const groups: { ym: string; label: string; items: BlogPost[] }[] = [];
+    const groups: { ym: string; label: string; items: typeof filteredPosts }[] =
+      [];
     for (const post of filteredPosts) {
       const ym = post.date.slice(0, 7);
       let existing = groups.find((g) => g.ym === ym);
       if (!existing) {
-        existing = { ym, label: formatYearMonthLabel(ym), items: [] };
+        existing = {
+          ym,
+          label:
+            locale === 'en'
+              ? formatMonthGroup(ym, 'en')
+              : formatYearMonthLabel(ym),
+          items: [],
+        };
         groups.push(existing);
       }
       existing.items.push(post);
     }
     return groups;
-  }, [filteredPosts]);
+  }, [filteredPosts, locale]);
 
   if (selectedPost) {
     const related = posts
@@ -245,7 +264,7 @@ export const StandardBlogView: React.FC<StandardBlogViewProps> = ({
               type="text"
               value={cardSeedDraft}
               onChange={(e) => setCardSeedDraft(e.target.value)}
-              placeholder="种子"
+              placeholder={pick('种子', 'Seed')}
               autoFocus
               className="w-14 bg-slate-900 text-cyan-300 px-1 rounded border border-cyan-400/50 focus:outline-none text-center"
             />
@@ -264,7 +283,7 @@ export const StandardBlogView: React.FC<StandardBlogViewProps> = ({
               setCardSeedDraft(String(post.coverSeed));
             }}
             className="text-slate-300 hover:text-cyan-300"
-            title="点击输入特定种子序号"
+            title={pick('点击输入特定种子序号', 'Click to enter a custom cover seed')}
           >
             #{post.coverSeed}
           </button>
@@ -273,7 +292,7 @@ export const StandardBlogView: React.FC<StandardBlogViewProps> = ({
           type="button"
           onClick={() => onUpdateSeed(post.id, generateRandomSeed())}
           className="text-emerald-400 hover:text-emerald-300 pl-0.5"
-          title="随机重绘封面"
+          title={pick('随机重绘封面', 'Randomize cover art')}
         >
           <Dices className="w-3 h-3" />
         </button>
@@ -308,11 +327,11 @@ export const StandardBlogView: React.FC<StandardBlogViewProps> = ({
                     {author.name}
                   </h1>
                   <span className="text-xs font-mono text-sky-600 dark:text-cyan-300">
-                    前端工程师
+                    {pick('前端工程师', 'Frontend Engineer')}
                   </span>
                   <span
                     className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-900/80 border border-white/15"
-                    title="冰(Quas) · 雷(Wex) · 火(Exort)"
+                    title="Quas · Wex · Exort"
                   >
                     <span className="w-1.5 h-1.5 bg-sky-400 inline-block" />
                     <span className="w-1.5 h-1.5 bg-fuchsia-400 inline-block" />
@@ -320,7 +339,10 @@ export const StandardBlogView: React.FC<StandardBlogViewProps> = ({
                   </span>
                 </div>
                 <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                  记录代码、旅途与日常观察的像素自留地。
+                  {pick(
+                    '我的像素自留地，只留爱与热爱、隐与光影。',
+                    'My pixel sanctuary — keeping only love and passion, solitude and light.'
+                  )}
                 </p>
               </div>
             </div>
@@ -339,7 +361,7 @@ export const StandardBlogView: React.FC<StandardBlogViewProps> = ({
                         accent="sky"
                         value={globalSeedInput}
                         onChange={(e) => setGlobalSeedInput(e.target.value)}
-                        placeholder="种子序号..."
+                        placeholder={pick('种子序号...', 'Seed #...')}
                         autoFocus
                         leftIcon={<Hash className="w-3 h-3 text-sky-500" />}
                         inputClassName="py-1 text-xs text-slate-800 dark:text-cyan-300"
@@ -350,14 +372,14 @@ export const StandardBlogView: React.FC<StandardBlogViewProps> = ({
                       accent="sky"
                       className="min-h-[38px] px-3 py-1.5 rounded-full text-xs font-mono font-semibold text-sky-700 dark:text-cyan-300"
                     >
-                      确定
+                      {pick('确定', 'Apply')}
                     </LiquidGlassButton>
                     <LiquidGlassButton
                       type="button"
                       accent="neutral"
                       onClick={() => setShowGlobalSeedInput(false)}
                       className="p-2 rounded-full text-slate-500 hover:text-slate-700 dark:text-slate-300 dark:hover:text-white"
-                      aria-label="关闭种子输入"
+                      aria-label={pick('关闭种子输入', 'Close seed input')}
                     >
                       <X className="w-3.5 h-3.5" />
                     </LiquidGlassButton>
@@ -368,10 +390,10 @@ export const StandardBlogView: React.FC<StandardBlogViewProps> = ({
                     accent="sky"
                     onClick={() => setShowGlobalSeedInput(true)}
                     className="min-h-[38px] px-3.5 sm:px-4 py-2 rounded-full text-xs font-mono text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white"
-                    title="输入特定种子序号生成封面"
+                    title={pick('输入特定种子序号生成封面', 'Enter a cover art seed')}
                   >
                     <Hash className="w-3.5 h-3.5 text-sky-500" />
-                    <span>种子号</span>
+                    <span>{pick('种子号', 'Seed')}</span>
                   </LiquidGlassButton>
                 )}
 
@@ -380,35 +402,39 @@ export const StandardBlogView: React.FC<StandardBlogViewProps> = ({
                   accent="emerald"
                   onClick={() => onRandomizeAllSeeds()}
                   className="min-h-[38px] px-3.5 sm:px-4 py-2 rounded-full text-xs font-mono text-slate-700 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-300"
-                  title="随机刷新全部文章的像素封面种子"
+                  title={pick('随机刷新全部文章的像素封面种子', 'Randomize all cover seeds')}
                 >
                   <Dices className="w-3.5 h-3.5 text-emerald-500" />
-                  <span>随机封面</span>
+                  <span>{pick('随机封面', 'Shuffle')}</span>
                 </LiquidGlassButton>
               </div>
 
               <LiquidGlassTabs
-                ariaLabel="文章布局切换"
+                ariaLabel={pick('文章布局切换', 'Layout Switcher')}
                 value={layoutStyle}
                 onChange={setLayoutStyle}
                 options={[
                   {
                     id: 'timeline',
-                    title: '时间轴列表布局',
+                    title: pick('时间轴列表布局', 'Timeline View'),
                     label: (
                       <>
                         <ListFilter className="w-3.5 h-3.5" />
-                        <span className="hidden sm:inline">时间轴</span>
+                        <span className="hidden sm:inline">
+                          {pick('时间轴', 'Timeline')}
+                        </span>
                       </>
                     ),
                   },
                   {
                     id: 'grid',
-                    title: '卡片网格布局',
+                    title: pick('卡片网格布局', 'Grid View'),
                     label: (
                       <>
                         <LayoutGrid className="w-3.5 h-3.5" />
-                        <span className="hidden sm:inline">网格</span>
+                        <span className="hidden sm:inline">
+                          {pick('网格', 'Grid')}
+                        </span>
                       </>
                     ),
                   },
@@ -422,12 +448,15 @@ export const StandardBlogView: React.FC<StandardBlogViewProps> = ({
           <div className="pt-3.5 border-t border-sky-400/20 dark:border-cyan-300/15 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex flex-wrap items-center gap-2.5">
               <LiquidGlassTabs
-                ariaLabel="文章分类筛选"
+                ariaLabel={pick('文章分类筛选', 'Filter by Category')}
                 value={activeCategory}
                 onChange={setActiveCategory}
                 options={categories.map((cat) => ({
                   id: cat,
-                  label: cat === 'ALL' ? '全部' : cat,
+                  label:
+                    cat === 'ALL'
+                      ? pick('全部', 'All')
+                      : translateCategory(cat, locale),
                 }))}
                 tabClassName="px-4 py-2 text-xs"
               />
@@ -441,7 +470,7 @@ export const StandardBlogView: React.FC<StandardBlogViewProps> = ({
               />
 
               <span className="inline-flex items-center rounded-full border border-sky-400/25 bg-sky-500/10 px-2.5 py-1 font-mono text-[11px] text-sky-700 dark:border-cyan-300/20 dark:bg-cyan-400/10 dark:text-cyan-200 whitespace-nowrap">
-                {filteredPosts.length} 篇
+                {pick(`${filteredPosts.length} 篇`, `${filteredPosts.length} posts`)}
               </span>
             </div>
 
@@ -451,7 +480,7 @@ export const StandardBlogView: React.FC<StandardBlogViewProps> = ({
                 accent="sky"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="搜索文章或标签..."
+                placeholder={pick('搜索文章或标签...', 'Search posts or tags...')}
                 leftIcon={<Search className="w-3.5 h-3.5 text-slate-400" />}
                 rightSlot={
                   searchQuery ? (
@@ -459,7 +488,7 @@ export const StandardBlogView: React.FC<StandardBlogViewProps> = ({
                       type="button"
                       onClick={() => setSearchQuery('')}
                       className="flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-white"
-                      aria-label="清空搜索"
+                      aria-label={pick('清空搜索', 'Clear search')}
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -497,7 +526,7 @@ export const StandardBlogView: React.FC<StandardBlogViewProps> = ({
         >
           <div className="p-12 text-center space-y-2">
             <p className="font-mono text-xs text-slate-500 dark:text-slate-400">
-              404 // 未找到匹配的归档文章
+              {pick('404 // 未找到匹配的归档文章', '404 // No matching archived posts')}
             </p>
             <button
               onClick={() => {
@@ -507,7 +536,7 @@ export const StandardBlogView: React.FC<StandardBlogViewProps> = ({
               }}
               className="text-xs font-mono text-sky-500 hover:underline"
             >
-              重置筛选条件
+              {pick('重置筛选条件', 'Reset Filters')}
             </button>
           </div>
         </TactileLiquidGlassCard>
@@ -530,7 +559,7 @@ export const StandardBlogView: React.FC<StandardBlogViewProps> = ({
                     {group.label}
                   </span>
                   <span className="px-1.5 py-0.2 rounded text-[11px] font-mono bg-sky-500/15 text-sky-600 dark:text-cyan-300">
-                    {group.items.length} 篇
+                    {pick(`${group.items.length} 篇`, `${group.items.length} posts`)}
                   </span>
                 </div>
               </div>
@@ -596,7 +625,7 @@ export const StandardBlogView: React.FC<StandardBlogViewProps> = ({
                                 <div className="space-y-1.5">
                                   <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-slate-500 dark:text-slate-400">
                                     <span className="text-sky-600 dark:text-cyan-300 font-semibold">
-                                      {post.category}
+                                      {post.categoryLabel}
                                     </span>
                                     <span>·</span>
                                     <span>{post.date}</span>
@@ -660,7 +689,7 @@ export const StandardBlogView: React.FC<StandardBlogViewProps> = ({
                                     onClick={(event) => event.stopPropagation()}
                                     className="text-sky-600 dark:text-cyan-300 flex items-center gap-0.5 group-hover:translate-x-0.5 transition-transform"
                                   >
-                                    <span>阅读</span>
+                                    <span>{pick('阅读', 'Read')}</span>
                                     <ArrowUpRight className="w-3.5 h-3.5" />
                                   </a>
                                 </div>
@@ -718,7 +747,7 @@ export const StandardBlogView: React.FC<StandardBlogViewProps> = ({
                                 />
                                 <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2">
                                   <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-slate-950/70 text-cyan-300 border border-white/10 backdrop-blur-md">
-                                    {post.category}
+                                    {post.categoryLabel}
                                   </span>
                                   {renderSeedOverlay(post)}
                                 </div>
@@ -776,7 +805,7 @@ export const StandardBlogView: React.FC<StandardBlogViewProps> = ({
                                 onClick={(event) => event.stopPropagation()}
                                 className="text-sky-600 dark:text-cyan-300 flex items-center gap-0.5 group-hover:translate-x-0.5 transition-transform"
                               >
-                                <span>阅读</span>
+                                <span>{pick('阅读', 'Read')}</span>
                                 <ArrowUpRight className="w-3.5 h-3.5" />
                               </a>
                             </div>

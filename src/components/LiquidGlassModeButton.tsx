@@ -10,6 +10,7 @@ import {
 import { ScrollBackdropProxy } from '../lib/liquid-glass/scroll-proxy';
 import { LiquidButtonSpring } from '../lib/liquid-glass/spring';
 import { useEffectsQuality } from '../lib/effects-quality';
+import { useLocale } from '../lib/i18n';
 
 const CANVAS_PAD_CSS = 36;
 
@@ -31,6 +32,7 @@ export const LiquidGlassModeButton: React.FC<LiquidGlassModeButtonProps> = ({
   onClick,
 }) => {
   const { capabilities } = useEffectsQuality();
+  const { pick } = useLocale();
   const enableWebGL = capabilities.webglControls;
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -372,10 +374,14 @@ export const LiquidGlassModeButton: React.FC<LiquidGlassModeButtonProps> = ({
         wakeLoopRef.current();
       }}
       title={
-        viewMode === 'standard' ? '切换至终端模式' : '切换至普通博客风格'
+        viewMode === 'standard'
+          ? pick('切换至终端模式', 'Switch to Terminal Mode')
+          : pick('切换至普通博客风格', 'Switch to Standard Blog')
       }
       aria-label={
-        viewMode === 'standard' ? '切换至终端模式' : '切换至普通博客风格'
+        viewMode === 'standard'
+          ? pick('切换至终端模式', 'Switch to Terminal Mode')
+          : pick('切换至普通博客风格', 'Switch to Standard Blog')
       }
       className={`fixed z-40 rounded-full flex items-center text-xs font-mono font-semibold p-2.5 sm:px-3.5 sm:py-2 transition-[opacity,transform] duration-300 ${
         glReady
@@ -409,12 +415,12 @@ export const LiquidGlassModeButton: React.FC<LiquidGlassModeButtonProps> = ({
         {viewMode === 'standard' ? (
           <>
             <Terminal className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-            <span className="hidden sm:inline">终端模式</span>
+            <span className="hidden sm:inline">{pick('终端模式', 'Terminal')}</span>
           </>
         ) : (
           <>
             <LayoutGrid className="w-3.5 h-3.5 text-sky-600 dark:text-cyan-300" />
-            <span className="hidden sm:inline">普通博客</span>
+            <span className="hidden sm:inline">{pick('普通博客', 'Standard')}</span>
           </>
         )}
       </span>

@@ -19,8 +19,10 @@ function blogPrefix() {
     .trim();
 }
 
-function postKey(id: string) {
-  return `${blogPrefix()}/${id}/post.md`;
+function postKey(id: string, locale: 'zh' | 'en' = 'zh') {
+  return locale === 'en'
+    ? `${blogPrefix()}/${id}/post.en.md`
+    : `${blogPrefix()}/${id}/post.md`;
 }
 
 function manifestKey() {
@@ -110,12 +112,32 @@ export async function rebuildBlogManifest(): Promise<BlogPost[]> {
   const prefix = blogPrefix();
   const keys = await listKeys(`${prefix}/`);
   const postKeys = keys.filter((key) => key.endsWith('/post.md'));
+  const enKeySet = new Set(keys.filter((key) => key.endsWith('/post.en.md')));
 
   const posts = await Promise.all(
     postKeys.map(async (key) => {
       const folder = key.slice(prefix.length + 1).split('/')[0];
       const raw = await readText(key);
-      return parsePostFile(raw, folder, folder);
+      const base = parsePostFile(raw, folder, folder);
+      const enKey = `${prefix}/${folder}/post.en.md`;
+      if (enKeySet.has(enKey)) {
+        try {
+          const enRaw = await readText(enKey);
+          const enParsed = parsePostFile(enRaw, folder, folder);
+          base.en = {
+            title: enParsed.title,
+            subtitle: enParsed.subtitle || undefined,
+            category: enParsed.category || undefined,
+            tags: enParsed.tags?.length ? enParsed.tags : undefined,
+            readTime: enParsed.readTime || undefined,
+            excerpt: enParsed.excerpt || undefined,
+            markdown: enParsed.markdown,
+          };
+        } catch {
+          // Ignore malformed English translation so the primary post never breaks
+        }
+      }
+      return base;
     })
   );
 
@@ -150,16 +172,24 @@ export async function listBlogPosts(): Promise<BlogPost[]> {
   return rebuildBlogManifest();
 }
 
-export async function getBlogPostRaw(id: string): Promise<string> {
+export async function getBlogPostRaw(
+  id: string,
+  locale: 'zh' | 'en' = 'zh'
+): Promise<string> {
   if (!isValidPostId(id)) throw new Error('文章 ID 不合法');
-  return readText(postKey(id));
+  return readText(postKey(id, locale));
 }
 
 export async function saveBlogPost(
   id: string,
-  markdown: string
+  markdown: string,
+  locale: 'zh' | 'en' = 'zh'
 ): Promise<BlogPost[]> {
   if (!isValidPostId(id)) throw new Error('文章 ID 不合法');
+  if (locale === 'en' && !markdown.trim()) {
+    await deleteKeys([postKey(id, 'en')]);
+    return rebuildBlogManifest();
+  }
   const parsed = parsePostFile(markdown, id, id);
   if (parsed.id !== id) {
     throw new Error(
@@ -167,7 +197,11 @@ export async function saveBlogPost(
     );
   }
 
-  await putText(postKey(id), markdown.trim() + '\n', 'text/markdown; charset=utf-8');
+  await putText(
+    postKey(id, locale),
+    markdown.trim() + '\n',
+    'text/markdown; charset=utf-8'
+  );
   return rebuildBlogManifest();
 }
 
@@ -203,7 +237,7 @@ export async function deleteBlogPost(
   const keys = await listKeys(prefix);
   const targets = deleteImages
     ? keys
-    : keys.filter((key) => key.endsWith('/post.md'));
+    : keys.filter((key) => key.endsWith('/post.md') || key.endsWith('/post.en.md'));
   await deleteKeys(targets);
   return rebuildBlogManifest();
 }

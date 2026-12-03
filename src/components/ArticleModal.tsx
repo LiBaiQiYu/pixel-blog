@@ -30,6 +30,7 @@ import {
   serializePostToMarkdownFile,
 } from '../data/posts';
 import { pixelAudio } from '../utils/sound';
+import { localizePost, useLocale } from '../lib/i18n';
 
 const POST_ACCENT_RGB: Record<BlogPost['accent'], [number, number, number]> = {
   cyan: [56, 189, 248],
@@ -62,6 +63,8 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({
   relatedPosts,
   backOriginRef,
 }) => {
+  const { locale, pick } = useLocale();
+  const localizedPost = useMemo(() => localizePost(post, locale), [post, locale]);
   const [shareFeedback, setShareFeedback] = useState<
     'copied' | 'failed' | null
   >(null);
@@ -82,11 +85,14 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({
     };
   }, []);
 
-  const toc = useMemo(() => extractMarkdownToc(post.markdown), [post.markdown]);
+  const toc = useMemo(
+    () => extractMarkdownToc(localizedPost.markdown),
+    [localizedPost.markdown]
+  );
 
   const fullMarkdownFile = useMemo(
-    () => serializePostToMarkdownFile(post),
-    [post]
+    () => serializePostToMarkdownFile(localizedPost),
+    [localizedPost]
   );
 
   const showShareFeedback = (next: 'copied' | 'failed') => {
@@ -163,12 +169,12 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({
             {viewRawMd ? (
               <>
                 <BookOpen className="w-3.5 h-3.5" />
-                <span>渲染</span>
+                <span>{pick('渲染', 'Rendered')}</span>
               </>
             ) : (
               <>
                 <FileCode className="w-3.5 h-3.5" />
-                <span>源码</span>
+                <span>{pick('源码', 'Raw .md')}</span>
               </>
             )}
           </LiquidGlassButton>
@@ -180,10 +186,12 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({
             onClick={() => onOpenInTerminal(post)}
             className="min-h-[38px] sm:min-h-[40px] px-3.5 sm:px-4 py-2 rounded-full text-xs font-mono font-semibold text-emerald-700 dark:text-emerald-300"
             contentClassName="gap-1.5"
-            title="在终端打开"
+            title={pick('在终端打开', 'Open in Terminal')}
           >
             <Terminal className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">终端打开</span>
+            <span className="hidden sm:inline">
+              {pick('终端打开', 'Terminal')}
+            </span>
           </LiquidGlassButton>
 
           <LiquidGlassButton
@@ -199,10 +207,10 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({
             <Share2 className="w-3.5 h-3.5" />
             <span className="whitespace-nowrap">
               {shareFeedback === 'copied'
-                ? '已复制'
+                ? pick('已复制', 'Copied')
                 : shareFeedback === 'failed'
-                  ? '复制失败'
-                  : '分享'}
+                  ? pick('复制失败', 'Failed')
+                  : pick('分享', 'Share')}
             </span>
           </LiquidGlassButton>
         </div>
@@ -220,8 +228,8 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({
             }`}
           >
             {shareFeedback === 'copied'
-              ? '文章链接已复制'
-              : '复制失败，请手动复制地址栏'}
+              ? pick('文章链接已复制', 'Article link copied')
+              : pick('复制失败，请手动复制地址栏', 'Copy failed, please copy URL manually')}
           </div>,
           document.body
         )}
@@ -259,7 +267,7 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({
                     accent="sky"
                     value={seedDraft}
                     onChange={(e) => handleSeedInputChange(e.target.value)}
-                    aria-label="封面种子序号"
+                    aria-label={pick('封面种子序号', 'Cover seed number')}
                     leftIcon={<Hash className="w-3 h-3 text-sky-600 dark:text-cyan-400" />}
                     inputClassName="py-1 text-center text-[11px] sm:text-xs font-bold text-sky-700 dark:text-cyan-300"
                   />
@@ -270,10 +278,10 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({
                   onClick={handleRandomSeed}
                   className="px-2.5 py-1 rounded-full text-[11px] sm:text-xs text-emerald-700 dark:text-emerald-300"
                   contentClassName="gap-1"
-                  title="随机生成新的封面种子"
+                  title={pick('随机生成新的封面种子', 'Generate random cover seed')}
                 >
                   <Dices className="w-3 h-3" />
-                  <span>随机</span>
+                  <span>{pick('随机', 'Random')}</span>
                 </LiquidGlassButton>
               </div>
             </div>
@@ -281,8 +289,8 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({
 
           {/* Title & Subtitle Panel (Distinct solid glass layer, separated by border) */}
           <div className="relative z-10 px-5 sm:px-8 py-5 sm:py-7 border-t-2 border-sky-400/30 dark:border-cyan-400/25 bg-white/55 dark:bg-slate-950/45 space-y-3">
-            <div className="flex flex-wrap gap-1.5">
-              {post.tags.map((tag) => (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {localizedPost.tags.map((tag) => (
                 <span
                   key={tag}
                   className="text-[10px] sm:text-[11px] font-mono px-2 py-0.5 rounded bg-sky-500/10 text-sky-700 border border-sky-400/30 dark:bg-white/10 dark:text-cyan-200 dark:border-white/20"
@@ -290,12 +298,17 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({
                   #{tag}
                 </span>
               ))}
+              {localizedPost.isFallbackLocale && (
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/12 text-amber-700 border border-amber-400/35 dark:text-amber-300">
+                  Original in Chinese
+                </span>
+              )}
             </div>
             <h1 className="text-xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight leading-snug">
-              {post.title}
+              {localizedPost.title}
             </h1>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-3xl leading-relaxed">
-              {post.subtitle}
+              {localizedPost.subtitle}
             </p>
           </div>
 
@@ -308,11 +321,11 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({
               </span>
               <span className="flex items-center gap-1.5">
                 <Eye className="w-3.5 h-3.5 text-pink-500" />
-                {post.views.toLocaleString()} READS
+                {pick(`${post.views.toLocaleString()} 次阅读`, `${post.views.toLocaleString()} READS`)}
               </span>
               <span className="flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5 text-emerald-500" />
-                {post.readTime}
+                {localizedPost.readTime}
               </span>
             </div>
 
@@ -330,7 +343,7 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({
               contentClassName="gap-2"
             >
               <PixelHeart filled={isLiked} className="w-4 h-4" />
-              <span>{post.likes} PIXEL HEARTS</span>
+              <span>{pick(`${post.likes} 赞`, `${post.likes} HEARTS`)}</span>
             </LiquidGlassButton>
           </div>
         </div>
@@ -359,7 +372,10 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({
               <div className="rounded-xl overflow-hidden border border-slate-300/80 dark:border-white/15 bg-slate-950 text-slate-100 shadow-lg">
                 <div className="px-4 py-2.5 bg-slate-900 border-b border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
                   <span className="text-cyan-300 font-bold">
-                    blog/{post.id}/post.md
+                    blog/{post.id}/
+                    {locale === 'en' && localizedPost.hasEnTranslation
+                      ? 'post.en.md'
+                      : 'post.md'}
                   </span>
                   <div className="flex items-center gap-2">
                     <button
@@ -370,21 +386,23 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({
                       {copiedRaw ? (
                         <>
                           <Check className="w-3.5 h-3.5 text-emerald-400" />
-                          <span className="text-emerald-400">已复制</span>
+                          <span className="text-emerald-400">
+                            {pick('已复制', 'Copied')}
+                          </span>
                         </>
                       ) : (
                         <>
                           <Copy className="w-3.5 h-3.5" />
-                          <span>复制源码</span>
+                          <span>{pick('复制源码', 'Copy')}</span>
                         </>
                       )}
                     </button>
                     <button
-                      onClick={() => downloadMarkdownPostFile(post)}
+                      onClick={() => downloadMarkdownPostFile(localizedPost)}
                       className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-sky-500/20 hover:bg-sky-500/35 text-cyan-300 border border-cyan-400/30 transition-colors"
                     >
                       <Download className="w-3.5 h-3.5" />
-                      <span>下载 .md</span>
+                      <span>{pick('下载 .md', 'Download .md')}</span>
                     </button>
                   </div>
                 </div>
@@ -394,7 +412,7 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({
               </div>
             ) : (
               <MarkdownRenderer
-                content={post.markdown}
+                content={localizedPost.markdown}
                 variant="gui"
                 imageBaseUrl={post.assetBaseUrl}
               />
@@ -418,10 +436,10 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({
                 <div className="p-5 space-y-4">
                   <div className="flex items-center justify-between border-b border-slate-200/60 dark:border-white/10 pb-2.5">
                     <span className="font-pixel text-[11px] text-sky-600 dark:text-cyan-400">
-                      MD_TOC // 章节大纲
+                      {pick('章节大纲', 'TABLE OF CONTENTS')}
                     </span>
                     <span className="text-[11px] font-mono text-slate-400">
-                      {toc.length} HEADINGS
+                      {pick(`${toc.length} 节`, `${toc.length} HEADINGS`)}
                     </span>
                   </div>
                   <ul className="space-y-1.5 text-xs sm:text-sm font-mono">
@@ -475,23 +493,26 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({
               >
                 <div className="p-5 space-y-3.5">
                   <span className="font-pixel text-[11px] text-pink-600 dark:text-pink-400 block">
-                    RELATED // 邻近文章
+                    {pick('邻近文章', 'RELATED POSTS')}
                   </span>
                   <div className="space-y-2.5">
-                    {relatedPosts.map((rel) => (
-                      <button
-                        key={rel.id}
-                        onClick={() => onSelectPost(rel)}
-                        className="w-full text-left p-3 rounded-xl bg-white/40 dark:bg-slate-900/50 hover:bg-sky-500/15 border border-slate-200/60 dark:border-white/10 transition-all group"
-                      >
-                        <div className="text-[10px] font-mono text-sky-600 dark:text-cyan-400 mb-0.5">
-                          #{rel.id} · {rel.category}
-                        </div>
-                        <div className="text-xs font-semibold text-slate-800 dark:text-slate-200 group-hover:text-sky-500 dark:group-hover:text-cyan-300 line-clamp-1">
-                          {rel.title}
-                        </div>
-                      </button>
-                    ))}
+                    {relatedPosts.map((rel) => {
+                      const locRel = localizePost(rel, locale);
+                      return (
+                        <button
+                          key={rel.id}
+                          onClick={() => onSelectPost(rel)}
+                          className="w-full text-left p-3 rounded-xl bg-white/40 dark:bg-slate-900/50 hover:bg-sky-500/15 border border-slate-200/60 dark:border-white/10 transition-all group"
+                        >
+                          <div className="text-[10px] font-mono text-sky-600 dark:text-cyan-400 mb-0.5">
+                            #{rel.id} · {locRel.categoryLabel}
+                          </div>
+                          <div className="text-xs font-semibold text-slate-800 dark:text-slate-200 group-hover:text-sky-500 dark:group-hover:text-cyan-300 line-clamp-1">
+                            {locRel.title}
+                          </div>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               </TactileLiquidGlassCard>

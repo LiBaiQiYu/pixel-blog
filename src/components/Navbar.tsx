@@ -44,16 +44,17 @@ import {
   type EffectsPreference,
   useEffectsQuality,
 } from '../lib/effects-quality';
+import { localizePost, useLocale } from '../lib/i18n';
 
-const CONTENT_PAGES: { id: ContentPage; label: string }[] = [
-  { id: 'home', label: '首页' },
-  { id: 'gallery', label: '画廊' },
-  { id: 'friends', label: '友链' },
-  { id: 'about', label: '关于我' },
+const CONTENT_PAGES: { id: ContentPage; label: string; labelEn: string }[] = [
+  { id: 'home', label: '首页', labelEn: 'Home' },
+  { id: 'gallery', label: '画廊', labelEn: 'Gallery' },
+  { id: 'friends', label: '友链', labelEn: 'Friends' },
+  { id: 'about', label: '关于我', labelEn: 'About' },
 ];
 
 const CANVAS_PAD_CSS = 44;
-const ACTION_COUNT = 6;
+const ACTION_COUNT = 7;
 
 interface NavbarProps {
   viewMode: ViewMode;
@@ -206,6 +207,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     };
   }, [effectsMenuOpen, updateEffectsMenuPos]);
 
+  const { locale, isEn, setLocale, toggleLocale, pick } = useLocale();
   const [glReady, setGlReady] = useState(false);
 
   // Refs synced with latest React props so the WebGL rAF loop never stales or restarts unnecessarily
@@ -221,6 +223,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     concealed,
     articleDocked,
     hoveredTabIndex: -1,
+    isEn,
   });
 
   useEffect(() => {
@@ -229,6 +232,8 @@ export const Navbar: React.FC<NavbarProps> = ({
         ? theme === 'dark'
         : typeof document !== 'undefined' &&
           document.documentElement.classList.contains('dark');
+
+    const localeChanged = stateRef.current.isEn !== isEn;
 
     stateRef.current = {
       ...stateRef.current,
@@ -242,8 +247,12 @@ export const Navbar: React.FC<NavbarProps> = ({
       soundEnabled,
       concealed,
       articleDocked,
+      isEn,
     };
 
+    if (localeChanged) {
+      engineRef.current?.invalidateTabLabels();
+    }
     tabSpringRef.current.setTargetIndex(activePageIndex, true);
     scrollDirtyRef.current = true;
     wakeLoopRef.current();
@@ -258,6 +267,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     soundEnabled,
     concealed,
     articleDocked,
+    isEn,
   ]);
 
   // Smooth mouse-parallax specular highlight angle (UISensor desktop mapping)
@@ -543,7 +553,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         engine.syncTabLabels(
           {
-            labels: CONTENT_PAGES.map((p) => p.label),
+            labels: CONTENT_PAGES.map((p) => (st.isEn ? p.labelEn : p.label)),
             trackRectCss,
             fontFamily: styleCache.tabFontFamily,
             fontSizePx: styleCache.tabFontSizePx,
@@ -1120,7 +1130,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     return (
       <nav
         ref={mobile ? mobileNavRef : desktopNavRef}
-        aria-label="主导航"
+        aria-label={pick('主导航', 'Main navigation')}
         onPointerDown={handleTabNavPointerDown}
         onPointerMove={handleTabNavPointerMove}
         onPointerUp={(e) => finishTabDrag(e, true)}
@@ -1174,7 +1184,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     }`
               }`}
             >
-              {page.label}
+              {isEn ? page.labelEn : page.label}
             </button>
           );
         })}
@@ -1257,7 +1267,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <div className="hidden md:flex items-center gap-1.5 text-xs font-mono text-slate-500 dark:text-slate-400 pl-1 truncate max-w-[240px]">
                 <ChevronRight className="w-3.5 h-3.5 shrink-0 text-slate-400" />
                 <span className="text-sky-700 dark:text-cyan-300 truncate font-medium">
-                  {selectedPost.title}
+                  {localizePost(selectedPost, locale).title}
                 </span>
               </div>
             )}
@@ -1278,10 +1288,10 @@ export const Navbar: React.FC<NavbarProps> = ({
               }`}
               title={
                 weatherBgEnabled
-                  ? '天气动态背景：已开启 (点击关闭)'
-                  : '天气动态背景：已关闭 (点击开启)'
+                  ? pick('天气动态背景：已开启 (点击关闭)', 'Weather Background: On (click to disable)')
+                  : pick('天气动态背景：已关闭 (点击开启)', 'Weather Background: Off (click to enable)')
               }
-              aria-label="切换天气动态背景"
+              aria-label={pick('切换天气动态背景', 'Toggle weather background')}
             >
               <span
                 ref={(el) => {
@@ -1302,8 +1312,8 @@ export const Navbar: React.FC<NavbarProps> = ({
               {...bindActionButton(1)}
               onClick={onImmersiveWeather}
               className={`${actionBaseClass} h-8 w-8 sm:h-9 sm:w-9 text-sky-600 dark:text-cyan-300`}
-              title="沉浸式天气：隐藏标题栏和内容"
-              aria-label="开启沉浸式天气"
+              title={pick('沉浸式天气：隐藏标题栏和内容', 'Immersive Weather: hide navbar and content')}
+              aria-label={pick('开启沉浸式天气', 'Enter immersive weather mode')}
             >
               <span
                 ref={(el) => {
@@ -1325,8 +1335,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                   ? 'text-fuchsia-600 dark:text-fuchsia-300'
                   : 'text-slate-400 dark:text-slate-500'
               }`}
-              title={musicEnabled ? '关闭背景音乐' : '播放 8bit 背景音乐'}
-              aria-label={musicEnabled ? '关闭背景音乐' : '播放背景音乐'}
+              title={musicEnabled ? pick('关闭背景音乐', 'Stop background music') : pick('播放 8bit 背景音乐', 'Play 8-bit background music')}
+              aria-label={musicEnabled ? pick('关闭背景音乐', 'Stop background music') : pick('播放背景音乐', 'Play background music')}
             >
               <span
                 ref={(el) => {
@@ -1351,8 +1361,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                   ? 'text-slate-700 dark:text-slate-200'
                   : 'text-slate-400 dark:text-slate-500'
               }`}
-              title={soundEnabled ? '音效已开启' : '音效已静音'}
-              aria-label="切换音效"
+              title={soundEnabled ? pick('音效已开启', 'Sound effects: On') : pick('音效已静音', 'Sound effects: Muted')}
+              aria-label={pick('切换音效', 'Toggle sound effects')}
             >
               <span
                 ref={(el) => {
@@ -1386,14 +1396,21 @@ export const Navbar: React.FC<NavbarProps> = ({
                 }`}
                 title={
                   isMobileEffects
-                    ? '移动端视觉设置（通透度 / 模糊 / 透明度）'
-                    : `特效档位：${
-                        effectsPreference === 'auto'
-                          ? `自动（${EFFECTS_MODE_META[effectsTier].shortLabel}）`
-                          : EFFECTS_MODE_META[effectsTier].label
-                      }`
+                    ? pick('移动端视觉设置（通透度 / 模糊 / 透明度）', 'Mobile Visual Settings (Clarity / Blur / Opacity)')
+                    : pick(
+                        `特效档位：${
+                          effectsPreference === 'auto'
+                            ? `自动（${EFFECTS_MODE_META[effectsTier].shortLabel}）`
+                            : EFFECTS_MODE_META[effectsTier].label
+                        }`,
+                        `Effects Quality: ${
+                          effectsPreference === 'auto'
+                            ? `Auto (${effectsTier.toUpperCase()})`
+                            : effectsTier.toUpperCase()
+                        }`
+                      )
                 }
-                aria-label="切换页面特效档位"
+                aria-label={pick('切换页面特效档位', 'Effects quality settings')}
               >
                 <span
                   ref={(el) => {
@@ -1429,30 +1446,64 @@ export const Navbar: React.FC<NavbarProps> = ({
                     }}
                     className="fixed z-[95] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200/85 dark:border-white/15 bg-white/95 dark:bg-slate-900/95 p-2.5 shadow-2xl backdrop-blur-md space-y-1.5"
                   >
+                    {/* Language switcher (always accessible on mobile & desktop) */}
+                    <div className="flex items-center justify-between gap-2 px-1.5 pb-1.5 border-b border-slate-200/70 dark:border-white/10">
+                      <span className="text-[11px] font-mono font-bold text-slate-700 dark:text-slate-200">
+                        {pick('语言', 'Language')}
+                      </span>
+                      <div className="inline-flex rounded-lg border border-slate-200/80 dark:border-white/10 bg-slate-100/80 dark:bg-slate-950/60 p-0.5 text-[10px] font-mono">
+                        <button
+                          type="button"
+                          onClick={() => setLocale('zh')}
+                          className={`px-2 py-0.5 rounded-md transition-colors ${
+                            locale === 'zh'
+                              ? 'bg-sky-500 text-white font-semibold shadow-sm'
+                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                          }`}
+                        >
+                          中文
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setLocale('en')}
+                          className={`px-2 py-0.5 rounded-md transition-colors ${
+                            locale === 'en'
+                              ? 'bg-sky-500 text-white font-semibold shadow-sm'
+                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                          }`}
+                        >
+                          EN
+                        </button>
+                      </div>
+                    </div>
+
                     {isMobileEffects ? (
                       <>
                         <div className="flex items-center justify-between px-1.5 py-1 border-b border-slate-200/70 dark:border-white/10">
                           <span className="text-[11px] font-mono font-bold text-slate-700 dark:text-slate-200">
-                            移动端视觉设置
+                            {pick('移动端视觉设置', 'Mobile Visuals')}
                           </span>
                           <div className="flex items-center gap-1.5">
                             <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-emerald-500/12 text-emerald-700 dark:text-emerald-300">
-                              极速 · 导航栏玻璃
+                              {pick('极速 · 导航栏玻璃', 'Fast · Navbar Glass')}
                             </span>
                             <button
                               type="button"
                               onClick={resetMobileVisualConfig}
                               className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[10px] font-mono text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-slate-200 transition-colors"
-                              title="恢复移动端默认视觉设置"
+                              title={pick('恢复移动端默认视觉设置', 'Reset mobile visual defaults')}
                             >
                               <RotateCcw className="w-2.5 h-2.5" />
-                              <span>重置</span>
+                              <span>{pick('重置', 'Reset')}</span>
                             </button>
                           </div>
                         </div>
 
                         <p className="px-1.5 text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">
-                          移动端默认极速模式，仅保留导航栏 WebGL2 液态玻璃，已禁用卡片/控件 WebGL 与 SVG 滤镜以保障流畅不发热。
+                          {pick(
+                            '移动端默认极速模式，仅保留导航栏 WebGL2 液态玻璃，已禁用卡片/控件 WebGL 与 SVG 滤镜以保障流畅不发热。',
+                            'Fast mode on mobile keeps only the Navbar WebGL2 Liquid Glass while disabling heavy card WebGL & SVG filters for smooth thermals.'
+                          )}
                         </p>
 
                         <div className="rounded-xl border border-sky-400/20 bg-slate-50/80 dark:bg-slate-950/60 p-2.5 space-y-3">
@@ -1461,10 +1512,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                             <div className="flex items-center justify-between gap-2">
                               <div className="min-w-0">
                                 <div className="text-[11px] font-medium text-slate-800 dark:text-slate-100">
-                                  导航栏 WebGL2 通透度
+                                  {pick('导航栏 WebGL2 通透度', 'Navbar WebGL2 Clarity')}
                                 </div>
                                 <div className="text-[9px] text-slate-500 dark:text-slate-400">
-                                  调节顶栏液态玻璃雾面透明度与清澈感
+                                  {pick('调节顶栏液态玻璃雾面透明度与清澈感', 'Adjust frost clarity of topbar liquid glass')}
                                 </div>
                               </div>
                               <span className="shrink-0 rounded-md bg-sky-500/12 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-sky-700 dark:text-cyan-300">
@@ -1476,7 +1527,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                               min={0}
                               max={100}
                               step={1}
-                              aria-label="WebGL2 玻璃通透度"
+                              aria-label={pick('WebGL2 玻璃通透度', 'WebGL2 glass clarity')}
                               value={mobileVisualConfig.webglGlassClarity}
                               onChange={(e) =>
                                 updateMobileVisualConfig({
@@ -1486,9 +1537,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                               className="effects-range-slider w-full"
                             />
                             <div className="flex items-center justify-between font-mono text-[9px] text-slate-400 dark:text-slate-500">
-                              <span>磨砂厚实</span>
-                              <span>默认 50%</span>
-                              <span>清澈水晶</span>
+                              <span>{pick('磨砂厚实', 'Frosted')}</span>
+                              <span>{pick('默认 50%', 'Default 50%')}</span>
+                              <span>{pick('清澈水晶', 'Crystal')}</span>
                             </div>
                           </div>
 
@@ -1497,15 +1548,15 @@ export const Navbar: React.FC<NavbarProps> = ({
                             <div className="flex items-center justify-between gap-2">
                               <div className="min-w-0">
                                 <div className="text-[11px] font-medium text-slate-800 dark:text-slate-100">
-                                  玻璃背景模糊度
+                                  {pick('玻璃背景模糊度', 'Glass Backdrop Blur')}
                                 </div>
                                 <div className="text-[9px] text-slate-500 dark:text-slate-400">
-                                  卡片与弹窗磨砂半径（默认关闭最省电）
+                                  {pick('卡片与弹窗磨砂半径（默认关闭最省电）', 'Card & modal blur radius (Off saves battery)')}
                                 </div>
                               </div>
                               <span className="shrink-0 rounded-md bg-violet-500/12 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-violet-700 dark:text-violet-300">
                                 {mobileVisualConfig.backdropBlurPx === 0
-                                  ? '关闭'
+                                  ? pick('关闭', 'Off')
                                   : `${mobileVisualConfig.backdropBlurPx}px`}
                               </span>
                             </div>
@@ -1514,7 +1565,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                               min={0}
                               max={24}
                               step={1}
-                              aria-label="玻璃背景模糊度"
+                              aria-label={pick('玻璃背景模糊度', 'Glass backdrop blur')}
                               value={mobileVisualConfig.backdropBlurPx}
                               onChange={(e) =>
                                 updateMobileVisualConfig({
@@ -1524,7 +1575,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                               className="effects-range-slider w-full"
                             />
                             <div className="flex items-center justify-between font-mono text-[9px] text-slate-400 dark:text-slate-500">
-                              <span>关闭 0px</span>
+                              <span>{pick('关闭 0px', 'Off 0px')}</span>
                               <span>12px</span>
                               <span>24px</span>
                             </div>
@@ -1535,10 +1586,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                             <div className="flex items-center justify-between gap-2">
                               <div className="min-w-0">
                                 <div className="text-[11px] font-medium text-slate-800 dark:text-slate-100">
-                                  玻璃背景透明度
+                                  {pick('玻璃背景透明度', 'Glass Transparency')}
                                 </div>
                                 <div className="text-[9px] text-slate-500 dark:text-slate-400">
-                                  调节卡片与弹窗玻璃底色的透明程度
+                                  {pick('调节卡片与弹窗玻璃底色的透明程度', 'Adjust transparency of card & modal glass fill')}
                                 </div>
                               </div>
                               <span className="shrink-0 rounded-md bg-emerald-500/12 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
@@ -1550,7 +1601,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                               min={0}
                               max={100}
                               step={1}
-                              aria-label="玻璃背景透明度"
+                              aria-label={pick('玻璃背景透明度', 'Glass background transparency')}
                               value={mobileVisualConfig.glassBgTransparency}
                               onChange={(e) =>
                                 updateMobileVisualConfig({
@@ -1560,9 +1611,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                               className="effects-range-slider w-full"
                             />
                             <div className="flex items-center justify-between font-mono text-[9px] text-slate-400 dark:text-slate-500">
-                              <span>不透明 0%</span>
-                              <span>默认 9%</span>
-                              <span>全透明 100%</span>
+                              <span>{pick('不透明 0%', 'Opaque 0%')}</span>
+                              <span>{pick('默认 9%', 'Default 9%')}</span>
+                              <span>{pick('全透明 100%', 'Clear 100%')}</span>
                             </div>
                           </div>
                         </div>
@@ -1571,7 +1622,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <>
                     <div className="flex items-center justify-between px-2 py-1 border-b border-slate-200/70 dark:border-white/10">
                       <span className="text-[11px] font-mono font-bold text-slate-700 dark:text-slate-200">
-                        WebGL / 液态玻璃档位
+                        {pick('液态玻璃特效档位', 'Effects Quality')}
                       </span>
                       <span
                         className={`text-[10px] font-mono px-1.5 py-0.5 rounded-md ${
@@ -1582,7 +1633,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                               : 'bg-sky-500/12 text-sky-700 dark:text-cyan-300'
                         }`}
                       >
-                        当前：{EFFECTS_MODE_META[effectsTier].shortLabel}
+                        {pick(
+                          `当前：${EFFECTS_MODE_META[effectsTier].shortLabel}`,
+                          `Active: ${effectsTier.toUpperCase()}`
+                        )}
                       </span>
                     </div>
 
@@ -1591,23 +1645,38 @@ export const Navbar: React.FC<NavbarProps> = ({
                         [
                           {
                             id: 'auto' as EffectsPreference,
-                            label: `自动（${EFFECTS_MODE_META[effectsAutoTier].shortLabel}）`,
-                            desc: '按设备性能自动开关 WebGL/SVG 特效，移动端默认极速',
+                            label: pick(
+                              `自动（${EFFECTS_MODE_META[effectsAutoTier].shortLabel}）`,
+                              `Auto (${effectsAutoTier === 'high' ? 'Ultra' : 'Fast'})`
+                            ),
+                            desc: pick(
+                              '按设备性能自动开关 WebGL/SVG 特效，移动端默认极速',
+                              'Auto-adapts WebGL/SVG effects by device; Fast on mobile'
+                            ),
                           },
                           {
                             id: 'high' as EffectsPreference,
-                            label: EFFECTS_MODE_META.high.label,
-                            desc: EFFECTS_MODE_META.high.description,
+                            label: pick(EFFECTS_MODE_META.high.label, 'Ultra Quality'),
+                            desc: pick(
+                              EFFECTS_MODE_META.high.description,
+                              'Full WebGL2 refraction, optical light curtains & shockwaves'
+                            ),
                           },
                           {
                             id: 'low' as EffectsPreference,
-                            label: EFFECTS_MODE_META.low.label,
-                            desc: EFFECTS_MODE_META.low.description,
+                            label: pick(EFFECTS_MODE_META.low.label, 'Fast Mode'),
+                            desc: pick(
+                              EFFECTS_MODE_META.low.description,
+                              'Lightweight CSS glass for lower-power devices'
+                            ),
                           },
                           {
                             id: 'custom' as EffectsPreference,
-                            label: EFFECTS_MODE_META.custom.label,
-                            desc: EFFECTS_MODE_META.custom.description,
+                            label: pick(EFFECTS_MODE_META.custom.label, 'Custom'),
+                            desc: pick(
+                              EFFECTS_MODE_META.custom.description,
+                              'Fine-tune WebGL, blur radius & glass transparency'
+                            ),
                           },
                         ] as const
                       ).map((item) => {
@@ -1656,16 +1725,16 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <div className="mt-1.5 rounded-xl border border-violet-400/25 bg-slate-50/80 dark:bg-slate-950/60 p-2.5 space-y-2.5">
                         <div className="flex items-center justify-between">
                           <span className="text-[10px] font-mono font-bold tracking-wide text-violet-700 dark:text-violet-300">
-                            CUSTOM // 细粒度特效配置
+                            {pick('细粒度特效配置', 'CUSTOM CONTROLS')}
                           </span>
                           <button
                             type="button"
                             onClick={resetCustomConfig}
                             className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-mono text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-slate-200 transition-colors"
-                            title="恢复自定义默认配置"
+                            title={pick('恢复自定义默认配置', 'Reset custom defaults')}
                           >
                             <RotateCcw className="w-2.5 h-2.5" />
-                            <span>重置</span>
+                            <span>{pick('重置', 'Reset')}</span>
                           </button>
                         </div>
 
@@ -1673,21 +1742,21 @@ export const Navbar: React.FC<NavbarProps> = ({
                         <div className="flex items-center justify-between gap-2">
                           <div className="min-w-0">
                             <div className="text-[11px] font-medium text-slate-800 dark:text-slate-100">
-                              导航栏 WebGL2 折射
+                              {pick('导航栏 WebGL2 折射', 'Navbar WebGL2 Refraction')}
                             </div>
                             <div className="text-[9px] text-slate-500 dark:text-slate-400">
-                              顶栏色散与滚动背景实时采样
+                              {pick('顶栏色散与滚动背景实时采样', 'Topbar dispersion & live scroll backdrop')}
                             </div>
                           </div>
                           <div className="inline-flex shrink-0 rounded-lg bg-slate-200/75 dark:bg-white/10 p-0.5 text-[10px] font-mono">
                             {(
                               [
-                                { val: false, label: '关' },
-                                { val: true, label: '开' },
+                                { val: false, label: pick('关', 'Off') },
+                                { val: true, label: pick('开', 'On') },
                               ] as const
                             ).map((opt) => (
                               <button
-                                key={opt.label}
+                                key={String(opt.val)}
                                 type="button"
                                 onClick={() =>
                                   updateCustomConfig({ webglNavbar: opt.val })
@@ -1708,21 +1777,21 @@ export const Navbar: React.FC<NavbarProps> = ({
                         <div className="flex items-center justify-between gap-2">
                           <div className="min-w-0">
                             <div className="text-[11px] font-medium text-slate-800 dark:text-slate-100">
-                              按钮 / Tab / 输入框 WebGL2
+                              {pick('控件 WebGL2 液态玻璃', 'Controls WebGL2 Glass')}
                             </div>
                             <div className="text-[9px] text-slate-500 dark:text-slate-400">
-                              关闭后回退轻量 CSS 液态胶囊
+                              {pick('关闭后回退轻量 CSS 液态胶囊', 'Falls back to lightweight CSS pills when off')}
                             </div>
                           </div>
                           <div className="inline-flex shrink-0 rounded-lg bg-slate-200/75 dark:bg-white/10 p-0.5 text-[10px] font-mono">
                             {(
                               [
-                                { val: false, label: '关' },
-                                { val: true, label: '开' },
+                                { val: false, label: pick('关', 'Off') },
+                                { val: true, label: pick('开', 'On') },
                               ] as const
                             ).map((opt) => (
                               <button
-                                key={opt.label}
+                                key={String(opt.val)}
                                 type="button"
                                 onClick={() =>
                                   updateCustomConfig({ webglControls: opt.val })
@@ -1743,16 +1812,16 @@ export const Navbar: React.FC<NavbarProps> = ({
                         <div className="flex items-center justify-between gap-2">
                           <div className="min-w-0">
                             <div className="text-[11px] font-medium text-slate-800 dark:text-slate-100">
-                              卡片 / 弹窗光幕 WebGL
+                              {pick('卡片 / 弹窗光幕 WebGL', 'Card & Modal Optical WebGL')}
                             </div>
                             <div className="text-[9px] text-slate-500 dark:text-slate-400">
-                              焦散边光与推进光幕帧率上限
+                              {pick('焦散边光与推进光幕帧率上限', 'Caustic rim & light curtain FPS cap')}
                             </div>
                           </div>
                           <div className="inline-flex shrink-0 rounded-lg bg-slate-200/75 dark:bg-white/10 p-0.5 text-[10px] font-mono">
                             {(
                               [
-                                { val: 'off' as CardWebGLMode, label: '关' },
+                                { val: 'off' as CardWebGLMode, label: pick('关', 'Off') },
                                 { val: '30fps' as CardWebGLMode, label: '30' },
                                 { val: '60fps' as CardWebGLMode, label: '60' },
                               ] as const
@@ -1785,23 +1854,23 @@ export const Navbar: React.FC<NavbarProps> = ({
                         >
                           <div className="min-w-0">
                             <div className="text-[11px] font-medium text-slate-800 dark:text-slate-100">
-                              SVG 光学折射滤镜
+                              {pick('SVG 光学折射滤镜', 'SVG Refraction Filter')}
                             </div>
                             <div className="text-[9px] text-slate-500 dark:text-slate-400">
                               {customConfig.cardWebGL === 'off'
-                                ? '需先开启卡片光幕 WebGL'
-                                : '展开时的液态透镜扭曲（较吃性能）'}
+                                ? pick('需先开启卡片光幕 WebGL', 'Requires Card Optical WebGL')
+                                : pick('展开时的液态透镜扭曲（较吃性能）', 'Liquid lens warp on reveal (GPU intensive)')}
                             </div>
                           </div>
                           <div className="inline-flex shrink-0 rounded-lg bg-slate-200/75 dark:bg-white/10 p-0.5 text-[10px] font-mono">
                             {(
                               [
-                                { val: false, label: '关' },
-                                { val: true, label: '开' },
+                                { val: false, label: pick('关', 'Off') },
+                                { val: true, label: pick('开', 'On') },
                               ] as const
                             ).map((opt) => (
                               <button
-                                key={opt.label}
+                                key={String(opt.val)}
                                 type="button"
                                 disabled={customConfig.cardWebGL === 'off'}
                                 onClick={() =>
@@ -1832,23 +1901,23 @@ export const Navbar: React.FC<NavbarProps> = ({
                         >
                           <div className="min-w-0">
                             <div className="text-[11px] font-medium text-slate-800 dark:text-slate-100">
-                              卡片点击水波纹
+                              {pick('卡片点击水波纹', 'Card Click Shockwave')}
                             </div>
                             <div className="text-[9px] text-slate-500 dark:text-slate-400">
                               {customConfig.cardWebGL === 'off'
-                                ? '需先开启卡片光幕 WebGL'
-                                : '点击液态表面时的涟漪与四壁回弹'}
+                                ? pick('需先开启卡片光幕 WebGL', 'Requires Card Optical WebGL')
+                                : pick('点击液态表面时的涟漪与四壁回弹', 'Ripple & wall rebound on click')}
                             </div>
                           </div>
                           <div className="inline-flex shrink-0 rounded-lg bg-slate-200/75 dark:bg-white/10 p-0.5 text-[10px] font-mono">
                             {(
                               [
-                                { val: false, label: '关' },
-                                { val: true, label: '开' },
+                                { val: false, label: pick('关', 'Off') },
+                                { val: true, label: pick('开', 'On') },
                               ] as const
                             ).map((opt) => (
                               <button
-                                key={opt.label}
+                                key={String(opt.val)}
                                 type="button"
                                 disabled={customConfig.cardWebGL === 'off'}
                                 onClick={() =>
@@ -1879,13 +1948,13 @@ export const Navbar: React.FC<NavbarProps> = ({
                           <div className="flex items-center justify-between gap-2">
                             <div className="min-w-0">
                               <div className="text-[11px] font-medium text-slate-800 dark:text-slate-100">
-                                WebGL2 玻璃通透度
+                                {pick('WebGL2 玻璃通透度', 'WebGL2 Glass Clarity')}
                               </div>
                               <div className="text-[9px] text-slate-500 dark:text-slate-400">
                                 {!customConfig.webglNavbar &&
                                 !customConfig.webglControls
-                                  ? '需先开启导航栏或控件 WebGL2'
-                                  : '调节液态玻璃雾面透明度与清澈感'}
+                                  ? pick('需先开启导航栏或控件 WebGL2', 'Requires Navbar or Controls WebGL2')
+                                  : pick('调节液态玻璃雾面透明度与清澈感', 'Adjust frost clarity of liquid glass')}
                               </div>
                             </div>
                             <span className="shrink-0 rounded-md bg-sky-500/12 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-sky-700 dark:text-cyan-300">
@@ -1901,7 +1970,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                               !customConfig.webglNavbar &&
                               !customConfig.webglControls
                             }
-                            aria-label="WebGL2 玻璃通透度"
+                            aria-label={pick('WebGL2 玻璃通透度', 'WebGL2 glass clarity')}
                             value={customConfig.webglGlassClarity}
                             onChange={(e) =>
                               updateCustomConfig({
@@ -1911,9 +1980,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                             className="effects-range-slider w-full"
                           />
                           <div className="flex items-center justify-between font-mono text-[9px] text-slate-400 dark:text-slate-500">
-                            <span>磨砂厚实</span>
-                            <span>默认 50%</span>
-                            <span>清澈水晶</span>
+                            <span>{pick('磨砂厚实', 'Frosted')}</span>
+                            <span>{pick('默认 50%', 'Default 50%')}</span>
+                            <span>{pick('清澈水晶', 'Crystal')}</span>
                           </div>
                         </div>
 
@@ -1922,15 +1991,15 @@ export const Navbar: React.FC<NavbarProps> = ({
                           <div className="flex items-center justify-between gap-2">
                             <div className="min-w-0">
                               <div className="text-[11px] font-medium text-slate-800 dark:text-slate-100">
-                                玻璃背景模糊度
+                                {pick('玻璃背景模糊度', 'Glass Backdrop Blur')}
                               </div>
                               <div className="text-[9px] text-slate-500 dark:text-slate-400">
-                                backdrop-filter 实时磨砂半径（0px 即关闭）
+                                {pick('背景实时磨砂半径（0px 即关闭）', 'Live backdrop blur radius (0px = Off)')}
                               </div>
                             </div>
                             <span className="shrink-0 rounded-md bg-violet-500/12 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-violet-700 dark:text-violet-300">
                               {customConfig.backdropBlurPx === 0
-                                ? '关闭'
+                                ? pick('关闭', 'Off')
                                 : `${customConfig.backdropBlurPx}px`}
                             </span>
                           </div>
@@ -1939,7 +2008,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                             min={0}
                             max={24}
                             step={1}
-                            aria-label="玻璃背景模糊度"
+                            aria-label={pick('玻璃背景模糊度', 'Glass backdrop blur')}
                             value={customConfig.backdropBlurPx}
                             onChange={(e) =>
                               updateCustomConfig({
@@ -1949,7 +2018,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                             className="effects-range-slider w-full"
                           />
                           <div className="flex items-center justify-between font-mono text-[9px] text-slate-400 dark:text-slate-500">
-                            <span>关闭 0px</span>
+                            <span>{pick('关闭 0px', 'Off 0px')}</span>
                             <span>12px</span>
                             <span>24px</span>
                           </div>
@@ -1960,10 +2029,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                           <div className="flex items-center justify-between gap-2">
                             <div className="min-w-0">
                               <div className="text-[11px] font-medium text-slate-800 dark:text-slate-100">
-                                玻璃背景透明度
+                                {pick('玻璃背景透明度', 'Glass Transparency')}
                               </div>
                               <div className="text-[9px] text-slate-500 dark:text-slate-400">
-                                调节卡片与弹窗玻璃底色的透明程度
+                                {pick('调节卡片与弹窗玻璃底色的透明程度', 'Adjust transparency of card & modal glass fill')}
                               </div>
                             </div>
                             <span className="shrink-0 rounded-md bg-emerald-500/12 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
@@ -1975,7 +2044,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                             min={0}
                             max={100}
                             step={1}
-                            aria-label="玻璃背景透明度"
+                            aria-label={pick('玻璃背景透明度', 'Glass background transparency')}
                             value={customConfig.glassBgTransparency}
                             onChange={(e) =>
                               updateCustomConfig({
@@ -1985,9 +2054,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                             className="effects-range-slider w-full"
                           />
                           <div className="flex items-center justify-between font-mono text-[9px] text-slate-400 dark:text-slate-500">
-                            <span>不透明 0%</span>
-                            <span>默认 30%</span>
-                            <span>全透明 100%</span>
+                            <span>{pick('不透明 0%', 'Opaque 0%')}</span>
+                            <span>{pick('默认 30%', 'Default 30%')}</span>
+                            <span>{pick('全透明 100%', 'Clear 100%')}</span>
                           </div>
                         </div>
                       </div>
@@ -2002,16 +2071,44 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               data-custom-sound
+              {...bindActionButton(6)}
+              onClick={toggleLocale}
+              className={`${actionBaseClass} hidden sm:flex h-9 px-2.5 text-[11px] font-mono font-bold text-slate-800 dark:text-slate-100 [text-shadow:0_1px_6px_rgba(255,255,255,0.65)] dark:[text-shadow:0_1px_8px_rgba(2,6,23,0.75)]`}
+              title={pick('切换为英文 (Switch to English)', '切换为中文 (Switch to Chinese)')}
+              aria-label={pick('切换语言为英文', 'Switch language to Chinese')}
+            >
+              <span
+                ref={(el) => {
+                  actionIconRefs.current[6] = el;
+                }}
+                className="flex items-center justify-center will-change-transform leading-none"
+              >
+                {isEn ? '中' : 'EN'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              data-custom-sound
               {...bindActionButton(4)}
               onClick={onThemeToggle}
               className={`${actionBaseClass} h-8 w-8 px-0 sm:h-9 sm:w-auto sm:px-3.5 text-xs font-mono font-semibold text-slate-900 dark:text-white [text-shadow:0_1px_6px_rgba(255,255,255,0.65)] dark:[text-shadow:0_1px_8px_rgba(2,6,23,0.75)]`}
-              title={`主题模式：${
-                themePreference === 'auto'
-                  ? '自动'
-                  : themePreference === 'dark'
-                    ? '深色'
-                    : '浅色'
-              }（点击切换）`}
+              title={pick(
+                `主题模式：${
+                  themePreference === 'auto'
+                    ? '自动'
+                    : themePreference === 'dark'
+                      ? '深色'
+                      : '浅色'
+                }（点击切换）`,
+                `Theme: ${
+                  themePreference === 'auto'
+                    ? 'Auto'
+                    : themePreference === 'dark'
+                      ? 'Dark'
+                      : 'Light'
+                } (click to switch)`
+              )}
             >
               <span
                 ref={(el) => {
@@ -2022,17 +2119,17 @@ export const Navbar: React.FC<NavbarProps> = ({
                 {themePreference === 'auto' ? (
                   <>
                     <Monitor className="w-3.5 h-3.5 text-sky-500 dark:text-cyan-300" />
-                    <span className="hidden sm:inline">自动</span>
+                    <span className="hidden sm:inline">{pick('自动', 'Auto')}</span>
                   </>
                 ) : themePreference === 'dark' ? (
                   <>
                     <Moon className="w-3.5 h-3.5 text-cyan-400" />
-                    <span className="hidden sm:inline">深色</span>
+                    <span className="hidden sm:inline">{pick('深色', 'Dark')}</span>
                   </>
                 ) : (
                   <>
                     <Sun className="w-3.5 h-3.5 text-amber-500" />
-                    <span className="hidden sm:inline">浅色</span>
+                    <span className="hidden sm:inline">{pick('浅色', 'Light')}</span>
                   </>
                 )}
               </span>

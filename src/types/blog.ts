@@ -18,6 +18,16 @@ export interface PostSection {
   pixelTip?: string;
 }
 
+export interface BlogPostLocalized {
+  title: string;
+  subtitle?: string;
+  category?: string;
+  tags?: string[];
+  readTime?: string;
+  excerpt?: string;
+  markdown: string;
+}
+
 export interface BlogPost {
   id: string;
   slug: string;
@@ -38,6 +48,8 @@ export interface BlogPost {
   markdown: string;
   assetBaseUrl?: string;
   sections?: PostSection[];
+  /** Optional English translation loaded from blog/{id}/post.en.md */
+  en?: BlogPostLocalized;
 }
 
 export interface AuthorProfile {

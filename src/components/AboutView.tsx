@@ -18,6 +18,7 @@ import {
 import { GearShowcase, TerminalGearShowcase } from './GearShowcase';
 import { LiquidGlassButton } from './LiquidGlassControls';
 import { TactileLiquidGlassCard } from './TactileLiquidGlassCard';
+import { useLocale } from '../lib/i18n';
 import {
   PhotoStoryShowcase,
   TerminalPhotoStoryShowcase,
@@ -40,7 +41,36 @@ interface AboutViewProps {
 
 const DOTA_IMAGE = 'https://about.cwa1e.top/dota.png';
 const DOTA_VIDEO = 'https://about.cwa1e.top/dota.mp4';
-const CHRONOFRAME_URL = 'https://github.com/HoshinoSuzumi/chronoframe';
+
+const OPEN_SOURCE_CREDITS = [
+  {
+    name: 'AndroidLiquidGlass',
+    repo: 'Kyant0/AndroidLiquidGlass',
+    url: 'https://github.com/Kyant0/AndroidLiquidGlass',
+    license: 'Apache-2.0',
+    note: '参考学习了液态玻璃的凸透镜折射、色散与高光渲染思路，并在本站以 WebGL2 独立实现。',
+    noteEn:
+      'Studied its convex-lens refraction, chromatic dispersion, and specular highlight approach, independently implemented in WebGL2.',
+  },
+  {
+    name: 'tactile-glass-ui',
+    repo: 'uixninja/tactile-glass-ui',
+    url: 'https://github.com/uixninja/tactile-glass-ui',
+    license: 'MIT',
+    note: '参考学习了触感光学玻璃卡片的光幕展开、焦散边光与水波纹交互设计。',
+    noteEn:
+      'Studied its tactile optical glass reveal, caustic rim lighting, and click shockwave interactions.',
+  },
+  {
+    name: 'ChronoFrame',
+    repo: 'HoshinoSuzumi/chronoframe',
+    url: 'https://github.com/HoshinoSuzumi/chronoframe',
+    license: 'AGPL-3.0',
+    note: '参考学习了摄影画廊的展示理念与 EXIF / 地图浏览体验（本站为独立实现）。',
+    noteEn:
+      'Studied its photo gallery presentation and EXIF / map browsing UX (independently implemented here).',
+  },
+] as const;
 
 const SteamIcon: React.FC<{ className?: string }> = ({ className }) => (
   <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
@@ -62,60 +92,66 @@ const DouyinIcon: React.FC<{ className?: string }> = ({ className }) => (
 
 const SOCIAL_LINKS: {
   name: string;
+  nameEn: string;
   Icon: React.FC<{ className?: string }>;
   href?: string;
 }[] = [
   {
     name: 'Steam',
+    nameEn: 'Steam',
     Icon: SteamIcon,
     href: 'https://steamcommunity.com/profiles/76561198070168584',
   },
-  { name: '哔哩哔哩', Icon: BilibiliIcon, href: 'https://b23.tv/FPpAu5c' },
-  { name: '抖音', Icon: DouyinIcon, href: 'https://v.douyin.com/oE2yERum6bo' },
+  { name: '哔哩哔哩', nameEn: 'Bilibili', Icon: BilibiliIcon, href: 'https://b23.tv/FPpAu5c' },
+  { name: '抖音', nameEn: 'Douyin', Icon: DouyinIcon, href: 'https://v.douyin.com/oE2yERum6bo' },
 ];
 
-const SocialLinks: React.FC<{ terminal?: boolean }> = ({ terminal = false }) => (
-  <div className="flex flex-wrap items-center gap-2">
-    {SOCIAL_LINKS.map(({ name, Icon, href }) =>
-      terminal ? (
-        <a
-          key={name}
-          href={href ?? '#'}
-          target={href ? '_blank' : undefined}
-          rel={href ? 'noreferrer' : undefined}
-          onClick={(event) => {
-            if (!href) event.preventDefault();
-          }}
-          title={href ? name : `${name}（链接待补充）`}
-          aria-label={href ? name : `${name}（链接待补充）`}
-          className="inline-flex items-center gap-1.5 rounded border border-emerald-500/30 bg-white/40 px-2 py-1 font-mono text-[10px] text-emerald-700 transition-colors hover:bg-emerald-500/10 dark:bg-slate-950/40 dark:text-emerald-300"
-        >
-          <Icon className="h-3.5 w-3.5" />
-          {name}
-        </a>
-      ) : (
-        <LiquidGlassButton
-          key={name}
-          as="a"
-          accent="sky"
-          href={href ?? '#'}
-          target={href ? '_blank' : undefined}
-          rel={href ? 'noreferrer' : undefined}
-          onClick={(event) => {
-            if (!href) event.preventDefault();
-          }}
-          title={href ? name : `${name}（链接待补充）`}
-          aria-label={href ? name : `${name}（链接待补充）`}
-          className="min-h-[36px] rounded-full px-4 py-2 font-mono text-[11px] text-slate-700 hover:text-sky-600 dark:text-slate-200 dark:hover:text-cyan-300"
-          contentClassName="gap-1.5"
-        >
-          <Icon className="h-3.5 w-3.5" />
-          {name}
-        </LiquidGlassButton>
-      )
-    )}
-  </div>
-);
+const SocialLinks: React.FC<{ terminal?: boolean }> = ({ terminal = false }) => {
+  const { pick } = useLocale();
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {SOCIAL_LINKS.map(({ name, nameEn, Icon, href }) => {
+        const label = pick(name, nameEn);
+        return terminal ? (
+          <a
+            key={name}
+            href={href ?? '#'}
+            target={href ? '_blank' : undefined}
+            rel={href ? 'noreferrer' : undefined}
+            onClick={(event) => {
+              if (!href) event.preventDefault();
+            }}
+            title={href ? label : pick(`${label}（链接待补充）`, `${label} (coming soon)`)}
+            aria-label={href ? label : pick(`${label}（链接待补充）`, `${label} (coming soon)`)}
+            className="inline-flex items-center gap-1.5 rounded border border-emerald-500/30 bg-white/40 px-2 py-1 font-mono text-[10px] text-emerald-700 transition-colors hover:bg-emerald-500/10 dark:bg-slate-950/40 dark:text-emerald-300"
+          >
+            <Icon className="h-3.5 w-3.5" />
+            {label}
+          </a>
+        ) : (
+          <LiquidGlassButton
+            key={name}
+            as="a"
+            accent="sky"
+            href={href ?? '#'}
+            target={href ? '_blank' : undefined}
+            rel={href ? 'noreferrer' : undefined}
+            onClick={(event) => {
+              if (!href) event.preventDefault();
+            }}
+            title={href ? label : pick(`${label}（链接待补充）`, `${label} (coming soon)`)}
+            aria-label={href ? label : pick(`${label}（链接待补充）`, `${label} (coming soon)`)}
+            className="min-h-[36px] rounded-full px-4 py-2 font-mono text-[11px] text-slate-700 hover:text-sky-600 dark:text-slate-200 dark:hover:text-cyan-300"
+            contentClassName="gap-1.5"
+          >
+            <Icon className="h-3.5 w-3.5" />
+            {label}
+          </LiquidGlassButton>
+        );
+      })}
+    </div>
+  );
+};
 
 const CountUp: React.FC<{ value: number; suffix?: string }> = ({
   value,
@@ -160,51 +196,55 @@ const GameStat: React.FC<{
   icon: React.ReactNode;
   avatar: React.ReactNode;
   delay: number;
-}> = ({ game, hero, cnName, value, icon, avatar, delay }) => (
-  <div
-    className="about-reveal group rounded-xl border border-violet-300/70 bg-white/70 p-3 transition-all hover:border-violet-400/70 hover:bg-white/90 hover:shadow-lg hover:shadow-violet-500/10 dark:border-violet-400/20 dark:bg-slate-950/40 dark:hover:border-violet-400/50 dark:hover:bg-violet-500/5"
-    style={{ animationDelay: `${delay}ms` }}
-  >
-    <div className="flex items-center justify-between gap-2 font-mono text-[9px] text-slate-500 dark:text-slate-400">
-      <span className="flex items-center gap-1.5 font-semibold text-violet-700 dark:text-violet-300">
-        {icon}
-        {game}
-      </span>
-      <span className="transition-transform duration-300 group-hover:translate-x-0.5">
-        {cnName}
-      </span>
-    </div>
-    <div className="mt-2 flex items-end justify-between gap-2">
-      <div className="flex min-w-0 items-center gap-2">
-        <span className="h-11 w-11 shrink-0 overflow-hidden rounded-md border border-violet-500/30 bg-slate-950 shadow-inner">
-          {avatar}
+}> = ({ game, hero, cnName, value, icon, avatar, delay }) => {
+  const { pick } = useLocale();
+  return (
+    <div
+      className="about-reveal group rounded-xl border border-violet-300/70 bg-white/70 p-3 transition-all hover:border-violet-400/70 hover:bg-white/90 hover:shadow-lg hover:shadow-violet-500/10 dark:border-violet-400/20 dark:bg-slate-950/40 dark:hover:border-violet-400/50 dark:hover:bg-violet-500/5"
+      style={{ animationDelay: `${delay}ms` }}
+    >
+      <div className="flex items-center justify-between gap-2 font-mono text-[9px] text-slate-500 dark:text-slate-400">
+        <span className="flex items-center gap-1.5 font-semibold text-violet-700 dark:text-violet-300">
+          {icon}
+          {game}
         </span>
-        <div className="min-w-0">
-          <div className="truncate font-mono text-[11px] font-semibold text-slate-800 dark:text-slate-100">
-            {hero}
-          </div>
-          <div className="mt-1 h-1 w-20 overflow-hidden rounded-full bg-violet-200/80 dark:bg-slate-700/40">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-violet-500 to-pink-400 transition-[width] duration-1000"
-              style={{ width: `${Math.min(100, value / 10)}%` }}
-            />
+        <span className="transition-transform duration-300 group-hover:translate-x-0.5">
+          {cnName}
+        </span>
+      </div>
+      <div className="mt-2 flex items-end justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="h-11 w-11 shrink-0 overflow-hidden rounded-md border border-violet-500/30 bg-slate-950 shadow-inner">
+            {avatar}
+          </span>
+          <div className="min-w-0">
+            <div className="truncate font-mono text-[11px] font-semibold text-slate-800 dark:text-slate-100">
+              {hero}
+            </div>
+            <div className="mt-1 h-1 w-20 overflow-hidden rounded-full bg-violet-200/80 dark:bg-slate-700/40">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-violet-500 to-pink-400 transition-[width] duration-1000"
+                style={{ width: `${Math.min(100, value / 10)}%` }}
+              />
+            </div>
           </div>
         </div>
-      </div>
-      <div className="shrink-0 text-right font-mono text-xl font-bold leading-none text-violet-700 dark:text-violet-200">
-        <CountUp value={value} suffix="+" />
-        <div className="mt-1 text-[8px] font-normal tracking-wider text-slate-500 dark:text-slate-400">
-          GAMES
+        <div className="shrink-0 text-right font-mono text-xl font-bold leading-none text-violet-700 dark:text-violet-200">
+          <CountUp value={value} suffix="+" />
+          <div className="mt-1 text-[8px] font-normal tracking-wider text-slate-500 dark:text-slate-400">
+            {pick('场次', 'GAMES')}
+          </div>
         </div>
       </div>
     </div>
-  </div>
-);
+  );
+};
 
 export const AboutView: React.FC<AboutViewProps> = ({
   viewMode,
   onBackHome,
 }) => {
+  const { locale, pick } = useLocale();
   const [videoOpen, setVideoOpen] = useState(false);
   const [videoOrigin, setVideoOrigin] = useState<DOMRect | null>(null);
 
@@ -291,14 +331,17 @@ export const AboutView: React.FC<AboutViewProps> = ({
               <section className="space-y-1">
                 <p className="text-emerald-600 dark:text-emerald-300"># whoami</p>
                 <h1 className="text-base font-bold text-slate-900 dark:text-white">
-                  CarlosWhite — 前端开发者
+                  {pick('CarlosWhite — 前端开发者', 'CarlosWhite — Frontend Developer')}
                 </h1>
                 <p className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
                   <MapPin className="h-3 w-3 text-cyan-500" />
-                  现居乌鲁木齐
+                  {pick('现居乌鲁木齐', 'Based in Urumqi, China')}
                 </p>
                 <p className="pt-1 text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
-                  喜欢把界面、动效和像素细节打磨到刚刚好。
+                  {pick(
+                    '喜欢把界面、动效和像素细节打磨到刚刚好。',
+                    'Craft interfaces, motion, and pixel details until they feel just right.'
+                  )}
                 </p>
               </section>
 
@@ -311,15 +354,25 @@ export const AboutView: React.FC<AboutViewProps> = ({
                 <div className="space-y-1.5 text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
                   <p>
                     <span className="text-cyan-600 dark:text-cyan-300">DOTA2:</span>{' '}
-                    游戏群里常用「黑鸟大神」这个昵称，最近沉迷 LOL 的海克斯大乱斗。
+                    {pick(
+                      '游戏群里常用「黑鸟大神」这个昵称，最近沉迷 LOL 的海克斯大乱斗。',
+                      'Usually goes by "OD Master" in gaming groups; lately hooked on League ARAM.'
+                    )}
                   </p>
                   <p>
-                    <span className="text-cyan-600 dark:text-cyan-300">摄影:</span>{' '}
-                    喜欢风景摄影，收集山川、云层和日落。
+                    <span className="text-cyan-600 dark:text-cyan-300">
+                      {pick('摄影:', 'Photo:')}
+                    </span>{' '}
+                    {pick(
+                      '喜欢风景摄影，收集山川、云层和日落。',
+                      'Landscape photography — collecting mountains, clouds, and sunsets.'
+                    )}
                   </p>
                   <p>
-                    <span className="text-cyan-600 dark:text-cyan-300">设备:</span>{' '}
-                    喜欢收集电子设备。
+                    <span className="text-cyan-600 dark:text-cyan-300">
+                      {pick('设备:', 'Gear:')}
+                    </span>{' '}
+                    {pick('喜欢收集电子设备。', 'Collecting interesting tech & gadgets.')}
                   </p>
                 </div>
               </section>
@@ -329,22 +382,28 @@ export const AboutView: React.FC<AboutViewProps> = ({
                 <div className="grid grid-cols-3 gap-2 text-center">
                   <div className="rounded border border-emerald-500/20 bg-white/40 p-2 dark:bg-slate-950/40">
                     <div className="text-[8px] text-slate-500">DOTA2</div>
-                    <div className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300">INVOKER</div>
+                    <div className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                      {pick('祈求者', 'INVOKER')}
+                    </div>
                     <div className="mt-1 text-sm font-bold text-slate-800 dark:text-slate-100">1000+</div>
                   </div>
                   <div className="rounded border border-emerald-500/20 bg-white/40 p-2 dark:bg-slate-950/40">
                     <div className="text-[8px] text-slate-500">LOL</div>
-                    <div className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300">MASTER YI</div>
+                    <div className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                      {pick('无极剑圣', 'MASTER YI')}
+                    </div>
                     <div className="mt-1 text-sm font-bold text-slate-800 dark:text-slate-100">300+</div>
                   </div>
                   <div className="rounded border border-emerald-500/20 bg-white/40 p-2 dark:bg-slate-950/40">
                     <div className="text-[8px] text-slate-500">LOL</div>
-                    <div className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300">EZREAL</div>
+                    <div className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                      {pick('伊泽瑞尔', 'EZREAL')}
+                    </div>
                     <div className="mt-1 text-sm font-bold text-slate-800 dark:text-slate-100">300+</div>
                   </div>
                 </div>
                 <p className="text-[10px] text-slate-500">
-                  很喜欢这种灵动飘逸的英雄角色。
+                  {pick('很喜欢这种灵动飘逸的英雄角色。', 'Big fan of agile, high-mobility heroes.')}
                 </p>
               </section>
 
@@ -355,7 +414,10 @@ export const AboutView: React.FC<AboutViewProps> = ({
               <section className="space-y-2 border-l-2 border-emerald-500/40 pl-3">
                 <p className="text-emerald-600 dark:text-emerald-300"># dream</p>
                 <p className="text-[11px] leading-relaxed text-slate-700 dark:text-slate-200">
-                  希望有一天能匹配到 Topson，来一场真正的中单博弈。
+                  {pick(
+                    '希望有一天能匹配到 Topson，来一场真正的中单博弈。',
+                    'Hoping to queue into Topson someday for a proper mid-lane duel.'
+                  )}
                 </p>
               </section>
 
@@ -370,20 +432,36 @@ export const AboutView: React.FC<AboutViewProps> = ({
               </section>
 
               <section className="space-y-2">
-                <p className="text-emerald-600 dark:text-emerald-300"># credits</p>
-                <p className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
-                  本项目画廊的灵感与理念来源于{' '}
-                  <a
-                    href={CHRONOFRAME_URL}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-cyan-600 underline decoration-cyan-500/40 underline-offset-2 hover:text-cyan-500 dark:text-cyan-300"
-                  >
-                    ChronoFrame
-                    <ExternalLink className="h-2.5 w-2.5" />
-                  </a>
-                  ，感谢开源。
+                <p className="text-emerald-600 dark:text-emerald-300">
+                  # open_source_credits
                 </p>
+                <p className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
+                  {pick(
+                    '本站部分视觉与交互效果参考、学习于以下开源项目，感谢开源社区：',
+                    'Selected visual & interaction effects were studied from these open-source projects:'
+                  )}
+                </p>
+                <ul className="space-y-1.5 text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
+                  {OPEN_SOURCE_CREDITS.map((item) => (
+                    <li key={item.repo} className="flex flex-wrap items-baseline gap-x-1.5">
+                      <a
+                        href={item.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 font-semibold text-cyan-600 underline decoration-cyan-500/40 underline-offset-2 hover:text-cyan-500 dark:text-cyan-300"
+                      >
+                        {item.repo}
+                        <ExternalLink className="h-2.5 w-2.5" />
+                      </a>
+                      <span className="rounded border border-emerald-500/25 bg-emerald-500/10 px-1 py-0.2 text-[9px] text-emerald-700 dark:text-emerald-300">
+                        {item.license}
+                      </span>
+                      <span className="text-slate-500 dark:text-slate-400">
+                        — {pick(item.note, item.noteEn)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
               </section>
 
               <section className="flex flex-wrap items-center justify-between gap-2 border-t border-emerald-500/15 pt-3">
@@ -416,10 +494,12 @@ export const AboutView: React.FC<AboutViewProps> = ({
             className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 transition-colors hover:bg-slate-200/60 hover:text-slate-900 dark:hover:bg-white/10 dark:hover:text-white"
           >
             <ChevronLeft className="h-3 w-3" />
-            首页
+            {pick('首页', 'Home')}
           </button>
           <span className="text-slate-400/60">/</span>
-          <span className="text-sky-600 dark:text-cyan-300">关于我</span>
+          <span className="text-sky-600 dark:text-cyan-300">
+            {pick('关于我', 'About')}
+          </span>
         </div>
 
         <TactileLiquidGlassCard
@@ -441,7 +521,7 @@ export const AboutView: React.FC<AboutViewProps> = ({
                   type="button"
                   onClick={openAvatarVideo}
                   className="group relative block w-full rounded-2xl border border-violet-400/35 bg-violet-500/5 p-1.5 text-left shadow-lg shadow-violet-500/10 transition-all hover:-translate-y-1 hover:border-violet-300/70 hover:bg-violet-500/10 hover:shadow-xl hover:shadow-violet-500/20"
-                  title="播放虚拟形象视频"
+                  title={pick('播放虚拟形象视频', 'Play avatar video')}
                 >
                   <span className="pointer-events-none absolute left-1 top-1 z-10 h-2.5 w-2.5 border-l-2 border-t-2 border-violet-300/80" />
                   <span className="pointer-events-none absolute right-1 top-1 z-10 h-2.5 w-2.5 border-r-2 border-t-2 border-violet-300/80" />
@@ -450,7 +530,7 @@ export const AboutView: React.FC<AboutViewProps> = ({
                   <span className="relative block overflow-hidden rounded-xl bg-slate-950">
                     <img
                       src={DOTA_IMAGE}
-                      alt="CarlosWhite 虚拟形象"
+                      alt={pick('CarlosWhite 虚拟形象', 'CarlosWhite Avatar')}
                       className="aspect-square w-full object-cover transition-transform duration-700 group-hover:scale-105"
                     />
                     <span className="absolute inset-0 flex items-center justify-center bg-slate-950/0 transition-colors duration-300 group-hover:bg-slate-950/25 group-focus-visible:bg-slate-950/25">
@@ -465,20 +545,26 @@ export const AboutView: React.FC<AboutViewProps> = ({
               <div className="space-y-3">
                 <div className="flex items-center gap-1.5 font-mono text-[10px] text-violet-600 dark:text-violet-300">
                   <Terminal className="h-3 w-3" />
-                  PROFILE // 关于我
+                  {pick('关于我', 'PROFILE')}
                 </div>
                 <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
                   CarlosWhite
                 </h1>
                 <p className="flex items-center gap-1.5 font-mono text-[11px] text-slate-500 dark:text-slate-400">
                   <MapPin className="h-3 w-3 text-sky-500" />
-                  前端开发者 · 乌鲁木齐
+                  {pick('前端开发者 · 乌鲁木齐', 'Frontend Developer · Urumqi')}
                 </p>
                 <p className="max-w-2xl text-sm leading-relaxed text-slate-700 dark:text-slate-200">
-                  我是一名前端开发者，现居乌鲁木齐。
+                  {pick(
+                    '我是一名前端开发者，现居乌鲁木齐。',
+                    'I am a frontend developer based in Urumqi, China.'
+                  )}
                 </p>
                 <div className="flex flex-wrap gap-1.5 pt-1">
-                  {['前端开发', 'DOTA2', '风景摄影', '电子设备'].map((tag) => (
+                  {(locale === 'en'
+                    ? ['Frontend Dev', 'DOTA2', 'Landscape Photo', 'Gadgets']
+                    : ['前端开发', 'DOTA2', '风景摄影', '电子设备']
+                  ).map((tag) => (
                     <span
                       key={tag}
                       className="rounded border border-violet-400/25 bg-violet-500/10 px-2 py-0.5 font-mono text-[10px] text-violet-700 transition-transform hover:-translate-y-0.5 dark:text-violet-200"
@@ -509,21 +595,21 @@ export const AboutView: React.FC<AboutViewProps> = ({
             <div className="flex flex-wrap items-end justify-between gap-2">
               <div>
                 <div className="font-mono text-[9px] tracking-wider text-pink-600 dark:text-pink-300">
-                  GAMER PROFILE // 玩家档案
+                  {pick('玩家档案', 'GAMER PROFILE')}
                 </div>
                 <h2 className="mt-1 text-sm font-bold text-slate-900 dark:text-white">
-                  黑鸟大神的主场
+                  {pick('黑鸟大神的主场', "Outworld Devourer's Turf")}
                 </h2>
               </div>
               <span className="font-mono text-[9px] text-slate-500">
-                agile heroes enjoyer
+                {pick('灵动英雄爱好者', 'agile heroes enjoyer')}
               </span>
             </div>
             <div className="grid gap-2 sm:grid-cols-3">
               <GameStat
                 game="DOTA2"
-                hero="Invoker / 祈求者"
-                cnName="MAIN"
+                hero={pick('祈求者', 'Invoker')}
+                cnName={pick('本命', 'MAIN')}
                 value={1000}
                 delay={80}
                 icon={<Swords className="h-3 w-3" />}
@@ -531,7 +617,7 @@ export const AboutView: React.FC<AboutViewProps> = ({
               />
               <GameStat
                 game="LOL"
-                hero="Master Yi / 无极剑圣"
+                hero={pick('无极剑圣', 'Master Yi')}
                 cnName="300+"
                 value={300}
                 delay={160}
@@ -540,7 +626,7 @@ export const AboutView: React.FC<AboutViewProps> = ({
               />
               <GameStat
                 game="LOL"
-                hero="Ezreal / 伊泽瑞尔"
+                hero={pick('伊泽瑞尔', 'Ezreal')}
                 cnName="300+"
                 value={300}
                 delay={240}
@@ -549,14 +635,20 @@ export const AboutView: React.FC<AboutViewProps> = ({
               />
             </div>
             <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-              游戏群里常用「黑鸟大神」这个昵称，最近沉迷 LOL 的海克斯大乱斗；很喜欢这种灵动飘逸的英雄角色。
+              {pick(
+                '游戏群里常用「黑鸟大神」这个昵称，最近沉迷 LOL 的海克斯大乱斗；很喜欢这种灵动飘逸的英雄角色。',
+                'Usually goes by "OD Master" in gaming groups; lately hooked on League ARAM — big fan of agile, high-mobility heroes.'
+              )}
             </p>
             <div className="flex flex-wrap items-center gap-2 rounded-lg border-l-2 border-violet-400/50 bg-violet-500/5 px-3 py-2 font-mono">
               <span className="text-[9px] font-bold text-violet-600 dark:text-violet-300">
-                MID LANE DREAM
+                {pick('中单梦想', 'MID LANE DREAM')}
               </span>
               <span className="text-[11px] text-slate-600 dark:text-slate-300">
-                希望有一天能匹配到 Topson，来一场真正的中单博弈。
+                {pick(
+                  '希望有一天能匹配到 Topson，来一场真正的中单博弈。',
+                  'Hoping to queue into Topson someday for a proper mid-lane duel.'
+                )}
               </span>
             </div>
           </div>
@@ -580,35 +672,62 @@ export const AboutView: React.FC<AboutViewProps> = ({
           shockwave
           className="about-reveal"
         >
-          <div className="p-5 sm:p-6 space-y-2.5">
-            <div className="font-mono text-[9px] tracking-wider text-sky-600 dark:text-cyan-300">
-              GALLERY CREDITS
+          <div className="p-5 sm:p-6 space-y-4">
+            <div className="space-y-1.5">
+              <div className="font-mono text-[9px] tracking-wider text-sky-600 dark:text-cyan-300">
+                {pick('开源致谢', 'OPEN SOURCE CREDITS')}
+              </div>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                {pick('开源项目参考与学习', 'Open Source References')}
+              </h3>
+              <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                {pick(
+                  '本站部分液态玻璃、触感光学卡片与画廊交互效果参考并学习于以下开源项目，遵循各项目开源协议，感谢开源社区。',
+                  'Selected liquid glass, tactile optical card, and gallery interactions on this site were studied from the open-source projects below under their respective licenses.'
+                )}
+              </p>
             </div>
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-              灵感来自 ChronoFrame
-            </h3>
-            <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-              本项目画廊的灵感与理念来源于 ChronoFrame 项目，感谢开源。
-            </p>
-            <LiquidGlassButton
-              as="a"
-              accent="sky"
-              href={CHRONOFRAME_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="min-h-[34px] rounded-full px-4 py-1.5 font-mono text-[11px] text-sky-700 dark:text-cyan-200"
-              contentClassName="gap-1.5"
-            >
-              HoshinoSuzumi/chronoframe
-              <ExternalLink className="h-3 w-3" />
-            </LiquidGlassButton>
+            <div className="grid gap-3 md:grid-cols-3">
+              {OPEN_SOURCE_CREDITS.map((item) => (
+                <div
+                  key={item.repo}
+                  className="flex flex-col justify-between gap-3 rounded-xl border border-slate-200/70 bg-white/55 p-3.5 dark:border-white/10 dark:bg-slate-950/40"
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-xs font-semibold text-slate-900 dark:text-white">
+                        {item.name}
+                      </span>
+                      <span className="shrink-0 rounded-md border border-sky-400/30 bg-sky-500/10 px-1.5 py-0.5 font-mono text-[9px] font-medium text-sky-700 dark:text-cyan-300">
+                        {item.license}
+                      </span>
+                    </div>
+                    <p className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
+                      {pick(item.note, item.noteEn)}
+                    </p>
+                  </div>
+                  <LiquidGlassButton
+                    as="a"
+                    accent="sky"
+                    href={item.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="min-h-[32px] w-fit rounded-full px-3.5 py-1 font-mono text-[10px] text-sky-700 dark:text-cyan-200"
+                    contentClassName="gap-1.5"
+                  >
+                    {item.repo}
+                    <ExternalLink className="h-3 w-3 shrink-0" />
+                  </LiquidGlassButton>
+                </div>
+              ))}
+            </div>
           </div>
         </TactileLiquidGlassCard>
 
         <div className="about-reveal flex flex-col gap-3 rounded-2xl border border-slate-300/50 bg-white/30 px-4 py-3 dark:border-white/10 dark:bg-slate-950/30 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-1.5 font-mono text-[10px] text-slate-500 dark:text-slate-400">
             <Gamepad2 className="h-3.5 w-3.5 text-violet-500" />
-            FIND ME // 社交
+            {pick('社交主页', 'FIND ME')}
           </div>
           <SocialLinks />
         </div>

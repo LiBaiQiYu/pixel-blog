@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ExternalLink, ImageOff, Maximize2, X } from 'lucide-react';
+import { useLocale } from '../lib/i18n';
 
 interface MarkdownImageProps {
   src: string;
@@ -33,10 +34,11 @@ export const MarkdownImage: React.FC<MarkdownImageProps> = ({
   variant = 'gui',
   baseUrl,
 }) => {
+  const { pick } = useLocale();
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
   const terminal = variant === 'terminal';
-  const label = alt.trim() || '文章图片';
+  const label = alt.trim() || pick('文章图片', 'Article image');
   const visibleCaption = caption?.trim() || '';
   const resolvedSrc = resolveImageSrc(src, baseUrl);
 
@@ -81,16 +83,16 @@ export const MarkdownImage: React.FC<MarkdownImageProps> = ({
                   className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-slate-200 transition-colors hover:bg-white/10"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
-                  原图
+                  {pick('原图', 'Original')}
                 </a>
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
                   className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-slate-200 transition-colors hover:bg-white/10"
-                  aria-label="关闭图片预览"
+                  aria-label={pick('关闭图片预览', 'Close image preview')}
                 >
                   <X className="h-3.5 w-3.5" />
-                  关闭
+                  {pick('关闭', 'Close')}
                 </button>
               </div>
             </div>
@@ -126,12 +128,12 @@ export const MarkdownImage: React.FC<MarkdownImageProps> = ({
               ? 'border-emerald-500/35 bg-slate-950/70 hover:border-emerald-400/60'
               : 'border-slate-300/70 bg-white/40 hover:border-sky-400/60 dark:border-white/15 dark:bg-slate-950/50'
           }`}
-          aria-label={`查看大图：${label}`}
+          aria-label={pick(`查看大图：${label}`, `View full image: ${label}`)}
         >
           {failed ? (
             <span className="flex min-h-40 flex-col items-center justify-center gap-2 p-6 font-mono text-xs text-slate-400">
               <ImageOff className="h-6 w-6" />
-              图片加载失败：{label}
+              {pick(`图片加载失败：${label}`, `Failed to load image: ${label}`)}
             </span>
           ) : (
             <>
@@ -152,7 +154,7 @@ export const MarkdownImage: React.FC<MarkdownImageProps> = ({
                 }`}
               >
                 <Maximize2 className="h-3 w-3" />
-                查看大图
+                {pick('查看大图', 'Expand')}
               </span>
             </>
           )}

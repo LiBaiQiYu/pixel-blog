@@ -9,6 +9,7 @@ import { createPortal } from 'react-dom';
 import { Calendar, Check, ChevronDown } from 'lucide-react';
 import { LiquidGlassButton } from './LiquidGlassControls';
 import { TactileLiquidGlassCard } from './TactileLiquidGlassCard';
+import { useLocale } from '../lib/i18n';
 
 export interface ArchiveBucket {
   ym: string;
@@ -45,6 +46,7 @@ export const ArchiveDropdown: React.FC<ArchiveDropdownProps> = ({
   activeLabel,
   onChange,
 }) => {
+  const { locale, pick } = useLocale();
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(false);
@@ -187,8 +189,8 @@ export const ArchiveDropdown: React.FC<ArchiveDropdownProps> = ({
             >
               <div className="p-3">
                 <div className="mb-2 flex items-center justify-between px-1 font-mono text-[10px] text-slate-400 dark:text-slate-400">
-                  <span>ARCHIVE // 年月归档</span>
-                  <span>{total} POSTS</span>
+                  <span>{pick('年月归档', 'ARCHIVE')}</span>
+                  <span>{pick(`${total} 篇`, `${total} POSTS`)}</span>
                 </div>
 
                 <div
@@ -210,7 +212,7 @@ export const ArchiveDropdown: React.FC<ArchiveDropdownProps> = ({
                       ) : (
                         <span className="h-3.5 w-3.5" />
                       )}
-                      全部归档
+                      {pick('全部归档', 'All Archives')}
                     </span>
                     <span className="text-[11px] text-slate-400">{total}</span>
                   </button>
@@ -229,15 +231,25 @@ export const ArchiveDropdown: React.FC<ArchiveDropdownProps> = ({
                             : 'text-slate-600 hover:bg-white/45 dark:text-slate-300 dark:hover:bg-white/[0.06]'
                         }`}
                       >
-                        <span className="font-bold">{group.year} 年</span>
+                        <span className="font-bold">
+                          {pick(`${group.year} 年`, group.year)}
+                        </span>
                         <span className="text-[10px] text-slate-400">
-                          全年 {group.total} 篇
+                          {pick(`全年 ${group.total} 篇`, `${group.total} posts`)}
                         </span>
                       </button>
 
                       <div className="mt-1.5 grid grid-cols-3 gap-1.5">
                         {group.months.map((bucket) => {
-                          const month = bucket.ym.slice(5);
+                          const monthIdx = Number(bucket.ym.slice(5)) - 1;
+                          const enMonths = [
+                            'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+                            'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+                          ];
+                          const monthLabel =
+                            locale === 'en'
+                              ? (enMonths[monthIdx] ?? bucket.ym.slice(5))
+                              : `${monthIdx + 1} 月`;
                           const active = value === bucket.ym;
                           return (
                             <button
@@ -250,7 +262,7 @@ export const ArchiveDropdown: React.FC<ArchiveDropdownProps> = ({
                                   : 'border-slate-300/50 bg-white/35 text-slate-600 hover:border-sky-400/35 hover:bg-white/60 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:bg-white/[0.08]'
                               }`}
                             >
-                              <span>{Number(month)} 月</span>
+                              <span>{monthLabel}</span>
                               <span className="text-[10px] text-slate-400">
                                 {bucket.count}
                               </span>

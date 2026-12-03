@@ -29,6 +29,7 @@ import {
   EffectsQualityProvider,
   useEffectsQuality,
 } from './lib/effects-quality';
+import { LocaleProvider, useLocale } from './lib/i18n';
 import { Navbar } from './components/Navbar';
 import { LiquidGlassModeButton } from './components/LiquidGlassModeButton';
 import { LiquidGlassButton } from './components/LiquidGlassControls';
@@ -102,6 +103,7 @@ const AppShellInner: React.FC<AppShellProps> = ({
     setPreference: setEffectsPreference,
     dismissLowFpsSuggestion,
   } = useEffectsQuality();
+  const { pick } = useLocale();
   const router = useRouter();
   const pathname = usePathname();
   const isArticleRoute = pathname.startsWith('/posts/');
@@ -941,19 +943,20 @@ const AppShellInner: React.FC<AppShellProps> = ({
           }`}
         >
           <div className="border-t border-slate-300/50 dark:border-white/10 pt-5 flex flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:justify-between text-xs font-mono text-slate-400 pr-12 sm:pr-0">
-            <span>李白的白 · CarlosWhite (LV.7)</span>
+            <span>{pick('李白的白 · CarlosWhite (LV.7)', 'CarlosWhite (LV.7)')}</span>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="inline-flex items-center gap-1.5">
                 <Eye className="h-3 w-3 text-sky-500 dark:text-cyan-300" />
-                访问量 {siteVisits === null ? '--' : siteVisits.toLocaleString('zh-CN')}
+                {pick('访问量', 'Visits')}{' '}
+                {siteVisits === null ? '--' : siteVisits.toLocaleString('en-US')}
               </span>
-              <span>MARKDOWN · PIXEL GLASS</span>
+              <span>{pick('Markdown · 像素液态玻璃', 'MARKDOWN · PIXEL GLASS')}</span>
               <a
                 href="https://github.com/LiBaiQiYu/pixel-blog"
                 target="_blank"
                 rel="noreferrer"
-                title="本站源码"
-                aria-label="本站源码（GitHub）"
+                title={pick('本站源码', 'Source Code')}
+                aria-label={pick('本站源码（GitHub）', 'Source Code (GitHub)')}
                 className="inline-flex items-center gap-1.5 transition-colors hover:text-sky-600 dark:hover:text-cyan-300"
               >
                 <Github className="h-3 w-3" />
@@ -971,7 +974,7 @@ const AppShellInner: React.FC<AppShellProps> = ({
         originRef={backOriginRef}
         dockRef={backDockAnchorRef}
         onClick={() => {
-          startRouteTransition('正在返回首页');
+          startRouteTransition(pick('正在返回首页', 'Returning Home'));
           router.push('/');
         }}
       />
@@ -983,8 +986,8 @@ const AppShellInner: React.FC<AppShellProps> = ({
           href="/admin"
           accent="amber"
           refractPage
-          title="开发环境图库后台"
-          aria-label="打开开发环境图库后台"
+          title={pick('开发环境图库后台', 'Local Admin Panel')}
+          aria-label={pick('打开开发环境图库后台', 'Open Local Admin Panel')}
           className={`fixed z-40 left-3 min-h-[36px] rounded-full text-[11px] font-mono font-bold text-amber-700 dark:text-amber-300 px-3.5 py-2 sm:left-5 sm:px-4 sm:py-2 ${
             shellViewMode === 'terminal'
               ? 'bottom-[5rem] sm:bottom-[5rem] min-[1440px]:bottom-5'
@@ -1027,10 +1030,10 @@ const AppShellInner: React.FC<AppShellProps> = ({
           onClick={handleExitImmersiveWeather}
           tabIndex={immersiveWeather ? 0 : -1}
           className="min-h-[38px] rounded-full px-4 py-2 font-mono text-xs font-semibold text-slate-800 hover:text-sky-700 dark:text-slate-100 dark:hover:text-cyan-200"
-          title="退出沉浸式天气 (Esc)"
+          title={pick('退出沉浸式天气 (Esc)', 'Exit Immersive Weather (Esc)')}
         >
           <Minimize2 className="h-4 w-4 text-sky-600 dark:text-cyan-300" />
-          <span>退出沉浸</span>
+          <span>{pick('退出沉浸', 'Exit')}</span>
           <span className="hidden rounded border border-slate-300/70 px-1.5 py-0.5 text-[9px] text-slate-500 dark:border-white/15 dark:text-slate-400 sm:inline">
             ESC
           </span>
@@ -1043,7 +1046,10 @@ const AppShellInner: React.FC<AppShellProps> = ({
           className="fixed bottom-16 left-4 right-4 sm:left-auto sm:right-5 sm:max-w-xs z-50 rounded-2xl border border-amber-400/40 bg-white/92 dark:bg-slate-900/94 px-3.5 py-2.5 shadow-xl backdrop-blur-md text-xs font-mono text-slate-700 dark:text-slate-200 space-y-2"
         >
           <div className="leading-relaxed">
-            检测到当前页面渲染帧率偏低，建议降低特效档位以获得更流畅的浏览体验。
+            {pick(
+              '检测到当前页面渲染帧率偏低，建议降低特效档位以获得更流畅的浏览体验。',
+              'Low frame rate detected. Lowering effects quality is recommended for smoother browsing.'
+            )}
           </div>
           <div className="flex items-center justify-end gap-1.5">
             <button
@@ -1051,21 +1057,21 @@ const AppShellInner: React.FC<AppShellProps> = ({
               onClick={dismissLowFpsSuggestion}
               className="px-2 py-1 rounded-lg text-[11px] text-slate-500 hover:bg-slate-200/60 dark:text-slate-400 dark:hover:bg-white/10"
             >
-              忽略
+              {pick('忽略', 'Dismiss')}
             </button>
             <button
               type="button"
               onClick={() => setEffectsPreference('custom')}
               className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-violet-500/15 text-violet-700 dark:text-violet-300 border border-violet-400/35 hover:bg-violet-500/25"
             >
-              自定义
+              {pick('自定义', 'Custom')}
             </button>
             <button
               type="button"
               onClick={() => setEffectsPreference('low')}
               className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-400/35 hover:bg-emerald-500/25"
             >
-              极速模式
+              {pick('极速模式', 'Fast Mode')}
             </button>
           </div>
         </div>
@@ -1076,9 +1082,11 @@ const AppShellInner: React.FC<AppShellProps> = ({
 };
 
 export const AppShell: React.FC<AppShellProps> = (props) => (
-  <EffectsQualityProvider>
-    <AppShellInner {...props} />
-  </EffectsQualityProvider>
+  <LocaleProvider>
+    <EffectsQualityProvider>
+      <AppShellInner {...props} />
+    </EffectsQualityProvider>
+  </LocaleProvider>
 );
 
 export default AppShell;

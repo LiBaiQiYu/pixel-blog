@@ -10,6 +10,7 @@ import {
   type PhotoReactionKey,
 } from '../lib/photo-reactions';
 import { pixelAudio } from '../utils/sound';
+import { useLocale } from '../lib/i18n';
 
 interface PhotoReactionsProps {
   photoId: string;
@@ -22,6 +23,7 @@ type ReactionFx = {
 };
 
 export const PhotoReactions: React.FC<PhotoReactionsProps> = ({ photoId }) => {
+  const { pick } = useLocale();
   const [counts, setCounts] = useState<PhotoReactionCounts>(
     emptyPhotoReactionCounts
   );
@@ -67,7 +69,7 @@ export const PhotoReactions: React.FC<PhotoReactionsProps> = ({ photoId }) => {
       })
       .catch(() => {
         if (controller.signal.aborted || seq !== requestSeqRef.current) return;
-        setError('表态加载失败');
+        setError(pick('表态加载失败', 'Failed to load reactions'));
       })
       .finally(() => {
         if (seq === requestSeqRef.current) setLoading(false);
@@ -109,7 +111,7 @@ export const PhotoReactions: React.FC<PhotoReactionsProps> = ({ photoId }) => {
       if (seq !== requestSeqRef.current) return;
       setCounts(previousCounts);
       setMine(previousMine);
-      setError('表态失败，请重试');
+      setError(pick('表态失败，请重试', 'Failed to save reaction'));
     } finally {
       if (seq === requestSeqRef.current) setBusy(false);
     }
@@ -119,23 +121,29 @@ export const PhotoReactions: React.FC<PhotoReactionsProps> = ({ photoId }) => {
     <div className="space-y-2.5">
       <div className="flex items-center justify-between gap-2">
         <span className="whitespace-nowrap font-pixel text-[8px] tracking-wider text-sky-600 dark:text-cyan-300">
-          9-GRID REACT
+          {pick('九宫格表态', '9-GRID REACT')}
         </span>
         <span className="shrink-0 whitespace-nowrap font-mono text-[8px] text-slate-500 dark:text-slate-400">
-          {loading ? 'LOADING' : busy ? 'SAVING' : 'ONE / VISITOR'}
+          {loading
+            ? pick('加载中', 'LOADING')
+            : busy
+              ? pick('保存中', 'SAVING')
+              : pick('每人限选 1 项', 'ONE / VISITOR')}
         </span>
       </div>
 
       <div
         role="group"
-        aria-label="图片表态"
+        aria-label={pick('图片表态', 'Photo reactions')}
         className="grid grid-cols-3 gap-2"
       >
         {PHOTO_REACTIONS.map(
-          ({ key, emoji, label, description, group }, index) => {
+          ({ key, emoji, label, labelEn, description, descriptionEn, group }, index) => {
           const active = mine === key;
           const count = counts[key];
           const effect = fx?.key === key ? fx.type : null;
+          const displayLabel = pick(label, labelEn);
+          const displayDesc = pick(description, descriptionEn);
 
           return (
             <div
@@ -152,8 +160,8 @@ export const PhotoReactions: React.FC<PhotoReactionsProps> = ({ photoId }) => {
               data-custom-sound
               disabled={loading || busy}
               aria-pressed={active}
-              aria-label={`${label}，${description}，${count} 个表态`}
-              title={description}
+              aria-label={`${displayLabel}, ${displayDesc}, ${count}`}
+              title={displayDesc}
               data-tone={group}
               onClick={() => void react(key)}
               className={`reaction-pixel-button reaction-tone-${group} relative flex w-full flex-col items-center gap-1 border-2 px-1 py-1.5 font-mono disabled:cursor-wait ${
@@ -199,7 +207,7 @@ export const PhotoReactions: React.FC<PhotoReactionsProps> = ({ photoId }) => {
                     : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
-                {label}
+                {displayLabel}
               </span>
               <span
                 className={`text-[9px] tabular-nums ${

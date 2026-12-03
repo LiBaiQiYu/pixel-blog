@@ -159,11 +159,24 @@ export function formatMatchDuration(seconds: number): string {
   return `${minutes}:${String(rest).padStart(2, '0')}`;
 }
 
-export function formatMatchTime(seconds: number): string {
+export function formatMatchTime(
+  seconds: number,
+  locale: 'zh' | 'en' = 'zh'
+): string {
   if (!seconds) return '';
   const diff = Date.now() - seconds * 1000;
   if (diff < 0) return '';
   const minutes = Math.floor(diff / 60000);
+  if (locale === 'en') {
+    if (minutes < 60) return `${Math.max(1, minutes)}m ago`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `${hours}h ago`;
+    const days = Math.floor(hours / 24);
+    if (days < 30) return `${days}d ago`;
+    const months = Math.floor(days / 30);
+    if (months < 12) return `${months}mo ago`;
+    return `${Math.floor(months / 12)}y ago`;
+  }
   if (minutes < 60) return `${Math.max(1, minutes)} 分钟前`;
   const hours = Math.floor(minutes / 60);
   if (hours < 24) return `${hours} 小时前`;
@@ -174,17 +187,24 @@ export function formatMatchTime(seconds: number): string {
   return `${Math.floor(months / 12)} 年前`;
 }
 
-export function lobbyLabel(lobbyType: number): string {
-  if (lobbyType === 7) return '排位';
+export function lobbyLabel(
+  lobbyType: number,
+  locale: 'zh' | 'en' = 'zh'
+): string {
+  if (lobbyType === 7) return locale === 'en' ? 'Ranked' : '排位';
   if (lobbyType === 6) return 'Battle Cup';
-  return '普通';
+  return locale === 'en' ? 'Normal' : '普通';
 }
 
-export function matchModeLabel(lobbyType: number, gameMode: number): string {
+export function matchModeLabel(
+  lobbyType: number,
+  gameMode: number,
+  locale: 'zh' | 'en' = 'zh'
+): string {
   if (gameMode === 23) return 'Turbo';
-  if (lobbyType === 7 || gameMode === 22) return '排位';
+  if (lobbyType === 7 || gameMode === 22) return locale === 'en' ? 'Ranked' : '排位';
   if (lobbyType === 6) return 'Battle Cup';
-  return '普通';
+  return locale === 'en' ? 'Normal' : '普通';
 }
 
 async function fetchJson<T>(url: string, signal?: AbortSignal): Promise<T> {

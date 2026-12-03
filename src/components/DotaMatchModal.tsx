@@ -10,6 +10,7 @@ import {
   type DotaMatch,
   type DotaSummary,
 } from '../lib/dota';
+import { useLocale } from '../lib/i18n';
 
 interface DotaMatchModalProps {
   open: boolean;
@@ -24,9 +25,10 @@ const matchKda = (match: DotaMatch): string => {
   return ((match.kills + match.assists) / deaths).toFixed(2);
 };
 
-const ResultChip: React.FC<{ win: boolean; compact?: boolean }> = ({
+const ResultChip: React.FC<{ win: boolean; compact?: boolean; locale: 'zh' | 'en' }> = ({
   win,
   compact = false,
+  locale,
 }) => (
   <span
     className={`inline-flex shrink-0 items-center justify-center rounded font-mono font-bold leading-none ${
@@ -37,13 +39,14 @@ const ResultChip: React.FC<{ win: boolean; compact?: boolean }> = ({
         : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
     }`}
   >
-    {win ? '胜' : '负'}
+    {locale === 'en' ? (win ? 'W' : 'L') : win ? '胜' : '负'}
   </span>
 );
 
-const MatchRow: React.FC<{ index: number; match: DotaMatch }> = ({
+const MatchRow: React.FC<{ index: number; match: DotaMatch; locale: 'zh' | 'en' }> = ({
   index,
   match,
+  locale,
 }) => (
   <div className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 odd:bg-slate-100/50 dark:odd:bg-white/[0.04]">
     <span className="w-5 shrink-0 text-right font-mono text-[9px] text-slate-400 dark:text-slate-500">
@@ -68,9 +71,9 @@ const MatchRow: React.FC<{ index: number; match: DotaMatch }> = ({
         <span className="truncate text-[11px] font-medium text-slate-800 dark:text-slate-100">
           {match.heroName}
         </span>
-        <ResultChip win={match.win} compact />
+        <ResultChip win={match.win} compact locale={locale} />
         <span className="shrink-0 font-mono text-[9px] text-slate-400 dark:text-slate-500">
-          {matchModeLabel(match.lobbyType, match.gameMode)}
+          {matchModeLabel(match.lobbyType, match.gameMode, locale)}
         </span>
       </div>
       <div className="mt-0.5 flex items-center gap-1.5 font-mono text-[9px] text-slate-400 dark:text-slate-500">
@@ -78,7 +81,7 @@ const MatchRow: React.FC<{ index: number; match: DotaMatch }> = ({
         <span>·</span>
         <span>{match.gpm} GPM</span>
         <span>·</span>
-        <span>{formatMatchTime(match.startTime)}</span>
+        <span>{formatMatchTime(match.startTime, locale)}</span>
       </div>
     </div>
     <div className="shrink-0 text-right">
@@ -99,6 +102,7 @@ export const DotaMatchModal: React.FC<DotaMatchModalProps> = ({
   onClose,
   onSourceVisibilityChange,
 }) => {
+  const { locale, pick } = useLocale();
   const { profile, overall, recent, heroes } = summary;
   const rank = profile?.rankLabel;
 
@@ -107,7 +111,7 @@ export const DotaMatchModal: React.FC<DotaMatchModalProps> = ({
       open={open}
       originRect={originRect}
       onClose={onClose}
-      ariaLabel="Dota 2 战绩"
+      ariaLabel={pick('Dota 2 战绩', 'Dota 2 Matches')}
       targetWidth={960}
       targetHeight={700}
       lockScroll
@@ -124,15 +128,13 @@ export const DotaMatchModal: React.FC<DotaMatchModalProps> = ({
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-rose-400/20 px-4 py-2.5 dark:border-white/10">
           <div className="flex min-w-0 items-center gap-2 font-mono text-[9px] tracking-[0.18em] text-rose-600 dark:text-rose-300">
             <span className="h-1.5 w-1.5 bg-rose-500" />
-            DOTA 2 ARCHIVE
-            <span className="text-slate-300 dark:text-slate-600">//</span>
-            <span className="text-slate-500 dark:text-slate-400">战绩</span>
+            {pick('DOTA 2 战绩档案', 'DOTA 2 ARCHIVE')}
           </div>
           <LiquidGlassButton
             type="button"
             accent="rose"
             onClick={onClose}
-            aria-label="关闭"
+            aria-label={pick('关闭', 'Close')}
             className="h-8 w-8 rounded-full text-slate-500 hover:text-rose-500 dark:text-slate-300 dark:hover:text-rose-300"
           >
             <X className="h-3.5 w-3.5" />
@@ -143,7 +145,7 @@ export const DotaMatchModal: React.FC<DotaMatchModalProps> = ({
         <section className="space-y-2.5">
           <SectionHeader
             index="01"
-            title="概况"
+            title={pick('概况', 'Overview')}
             hint={rank ?? undefined}
           />
           {profile && (
@@ -188,27 +190,35 @@ export const DotaMatchModal: React.FC<DotaMatchModalProps> = ({
           {overall && (
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <StatTile
-                label="总场次"
+                label={pick('总场次', 'MATCHES')}
                 value={overall.matches.toLocaleString('en-US')}
-                hint={`${overall.wins} 胜 / ${overall.losses} 负`}
+                hint={pick(
+                  `${overall.wins} 胜 / ${overall.losses} 负`,
+                  `${overall.wins}W / ${overall.losses}L`
+                )}
               />
               <StatTile
-                label="胜率"
+                label={pick('胜率', 'WIN RATE')}
                 value={`${overall.winRate.toFixed(1)}%`}
-                hint={`近 20 场 ${
-                  recent ? `${recent.wins} 胜 ${recent.losses} 负` : '—'
-                }`}
+                hint={
+                  recent
+                    ? pick(
+                        `近 20 场 ${recent.wins} 胜 ${recent.losses} 负`,
+                        `Last 20: ${recent.wins}W ${recent.losses}L`
+                      )
+                    : '—'
+                }
                 tone={overall.winRate >= 50 ? 'emerald' : 'rose'}
               />
               <StatTile
-                label="场均 KDA"
+                label={pick('场均 KDA', 'AVG KDA')}
                 value={overall.kda.toFixed(2)}
                 hint={`${overall.kills.toFixed(1)} / ${overall.deaths.toFixed(
                   1
                 )} / ${overall.assists.toFixed(1)}`}
               />
               <StatTile
-                label="场均 GPM"
+                label={pick('场均 GPM', 'AVG GPM')}
                 value={String(Math.round(overall.gpm))}
                 hint={`XPM ${Math.round(overall.xpm)}`}
               />
@@ -217,17 +227,17 @@ export const DotaMatchModal: React.FC<DotaMatchModalProps> = ({
 
           {overall && (
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <MiniStat label="场均补刀" value={String(Math.round(overall.lastHits))} />
+              <MiniStat label={pick('场均补刀', 'AVG LH')} value={String(Math.round(overall.lastHits))} />
               <MiniStat
-                label="场均英雄伤害"
+                label={pick('场均英雄伤害', 'AVG HERO DMG')}
                 value={Math.round(overall.heroDamage).toLocaleString('en-US')}
               />
               <MiniStat
-                label="场均击杀"
+                label={pick('场均击杀', 'AVG KILLS')}
                 value={overall.kills.toFixed(1)}
               />
               <MiniStat
-                label="场均助攻"
+                label={pick('场均助攻', 'AVG ASSISTS')}
                 value={overall.assists.toFixed(1)}
               />
             </div>
@@ -238,14 +248,14 @@ export const DotaMatchModal: React.FC<DotaMatchModalProps> = ({
           <section className="space-y-2">
             <SectionHeader
               index="02"
-              title="最近 20 场"
-              hint={`${recent.wins} 胜 ${recent.losses} 负`}
+              title={pick('最近 20 场', 'Last 20 Matches')}
+              hint={pick(`${recent.wins} 胜 ${recent.losses} 负`, `${recent.wins}W ${recent.losses}L`)}
             />
             <div className="flex flex-wrap gap-1">
               {recent.form.map((result, index) => (
                 <span
                   key={`${result}-${index}`}
-                  title={result === 'W' ? '胜' : '负'}
+                  title={result === 'W' ? pick('胜', 'Win') : pick('负', 'Loss')}
                   className={`h-2.5 w-2.5 rounded-sm ${
                     result === 'W' ? 'bg-emerald-500' : 'bg-rose-500/80'
                   }`}
@@ -258,6 +268,7 @@ export const DotaMatchModal: React.FC<DotaMatchModalProps> = ({
                   key={match.matchId}
                   index={index + 1}
                   match={match}
+                  locale={locale}
                 />
               ))}
             </div>
@@ -266,7 +277,11 @@ export const DotaMatchModal: React.FC<DotaMatchModalProps> = ({
 
         {heroes.length > 0 && (
           <section className="space-y-2">
-            <SectionHeader index="03" title="这 20 场用过的英雄" hint={`${heroes.length} 个`} />
+            <SectionHeader
+              index="03"
+              title={pick('这 20 场用过的英雄', 'Heroes in Last 20')}
+              hint={pick(`${heroes.length} 个`, `${heroes.length} heroes`)}
+            />
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {heroes.map((hero) => (
                 <div
@@ -289,8 +304,10 @@ export const DotaMatchModal: React.FC<DotaMatchModalProps> = ({
                       {hero.heroName}
                     </div>
                     <div className="font-mono text-[9px] text-slate-400 dark:text-slate-500">
-                      {hero.games} 场 ·{' '}
-                      {Math.round((hero.wins / hero.games) * 100)}% 胜
+                      {pick(
+                        `${hero.games} 场 · ${Math.round((hero.wins / hero.games) * 100)}% 胜`,
+                        `${hero.games}g · ${Math.round((hero.wins / hero.games) * 100)}% WR`
+                      )}
                     </div>
                   </div>
                 </div>
@@ -300,8 +317,8 @@ export const DotaMatchModal: React.FC<DotaMatchModalProps> = ({
         )}
 
         <div className="border-t border-slate-200/60 pt-3 font-mono text-[9px] text-slate-400 dark:border-white/10 dark:text-slate-500">
-          数据来源 OpenDota API · 浏览器直连，每次访问最多 4 次请求 · @
-          {new Date(summary.updatedAt).toLocaleTimeString('zh-CN', {
+          {pick('数据来源 OpenDota API · 浏览器直连 · @', 'Data from OpenDota API · Direct fetch · @')}
+          {new Date(summary.updatedAt).toLocaleTimeString(locale === 'en' ? 'en-US' : 'zh-CN', {
             hour: '2-digit',
             minute: '2-digit',
           })}

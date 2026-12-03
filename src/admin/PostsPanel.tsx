@@ -72,6 +72,7 @@ export const PostsPanel: React.FC<PostsPanelProps> = ({
 }) => {
   const [items, setItems] = useState<BlogPost[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [editLocale, setEditLocale] = useState<'zh' | 'en'>('zh');
   const [markdown, setMarkdown] = useState('');
   const [savedMarkdown, setSavedMarkdown] = useState('');
   const [loading, setLoading] = useState(true);
@@ -97,22 +98,44 @@ export const PostsPanel: React.FC<PostsPanelProps> = ({
     void load();
   }, [load]);
 
-  const selectPost = async (id: string) => {
-    if (loadingPostId) return;
-    if (dirty && !window.confirm('当前修改尚未保存，仍要切换吗？')) return;
+  const loadPostContent = async (id: string, locale: 'zh' | 'en') => {
     setBusy(true);
     setLoadingPostId(id);
     try {
-      const data = await api(`/__admin/posts/${encodeURIComponent(id)}`);
+      const data = await api(
+        `/__admin/posts/${encodeURIComponent(id)}?locale=${locale}`
+      );
       setSelectedId(id);
-      setMarkdown(data.markdown);
-      setSavedMarkdown(data.markdown);
+      setEditLocale(locale);
+      if (locale === 'en' && !data.markdown) {
+        const current = items.find((p) => p.id === id);
+        const enTemplate = `---\nid: "${id}"\nslug: "${current?.slug ?? `post-${id}`}"\ntitle: "${current?.title ?? ''}"\nsubtitle: ""\ncategory: "${current?.category ?? 'Tech'}"\ntags: ${JSON.stringify(current?.tags ?? [])}\ndate: "${current?.date ?? new Date().toISOString().slice(0, 10)}"\nreadTime: "3 min read"\naccent: "${current?.accent ?? 'cyan'}"\nexcerpt: ""\n---\n\n`;
+        setMarkdown(enTemplate);
+        setSavedMarkdown('');
+      } else {
+        setMarkdown(data.markdown);
+        setSavedMarkdown(data.markdown);
+      }
     } catch (error) {
       onError(error instanceof Error ? error.message : '读取博文失败');
     } finally {
       setBusy(false);
       setLoadingPostId(null);
     }
+  };
+
+  const selectPost = async (id: string) => {
+    if (loadingPostId) return;
+    if (dirty && !window.confirm('当前修改尚未保存，仍要切换吗？')) return;
+    await loadPostContent(id, 'zh');
+  };
+
+  const switchEditLocale = async (nextLocale: 'zh' | 'en') => {
+    if (!selectedId || nextLocale === editLocale || busy) return;
+    if (dirty && !window.confirm('当前语言版本的修改尚未保存，仍要切换吗？')) {
+      return;
+    }
+    await loadPostContent(selectedId, nextLocale);
   };
 
   const toggleVisibility = async (post: BlogPost) => {
@@ -147,6 +170,7 @@ export const PostsPanel: React.FC<PostsPanelProps> = ({
     const id = nextPostId(items);
     const template = newPostTemplate(id);
     setSelectedId(id);
+    setEditLocale('zh');
     setMarkdown(template);
     setSavedMarkdown('');
     onMessage(`已创建草稿模板 #${id}，修改后点击保存`);
@@ -160,12 +184,14 @@ export const PostsPanel: React.FC<PostsPanelProps> = ({
         `/__admin/posts/${encodeURIComponent(selectedId)}`,
         {
           method: 'PUT',
-          body: JSON.stringify({ markdown }),
+          body: JSON.stringify({ markdown, locale: editLocale }),
         }
       );
       setItems(data.items ?? []);
       setSavedMarkdown(markdown);
-      onMessage(`博文 #${selectedId} 已保存到 R2，并更新 posts.json`);
+      onMessage(
+        `博文 #${selectedId} (${editLocale === 'en' ? 'post.en.md' : 'post.md'}) 已保存到 R2，并更新 posts.json`
+      );
     } catch (error) {
       onError(error instanceof Error ? error.message : '保存博文失败');
     } finally {
@@ -341,9 +367,40 @@ export const PostsPanel: React.FC<PostsPanelProps> = ({
         ) : (
           <>
             <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0">
-                <div className="font-mono text-[10px] text-cyan-700 dark:text-cyan-300">
-                  blog/{selectedId}/post.md
+              <div className="min-w-0 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-[10px] text-cyan-700 dark:text-cyan-300">
+                    blog/{selectedId}/{editLocale === 'en' ? 'post.en.md' : 'post.md'}
+                  </span>
+                  <div className="inline-flex rounded-lg border border-slate-300/70 bg-white/70 p-0.5 font-mono text-[10px] dark:border-white/15 dark:bg-slate-950/60">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void switchEditLocale('zh')}
+                      className={`rounded-md px-2 py-0.5 transition-colors ${
+                        editLocale === 'zh'
+                          ? 'bg-sky-500 text-white font-semibold'
+                          : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                      }`}
+                    >
+                      中文
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void switchEditLocale('en')}
+                      className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 transition-colors ${
+                        editLocale === 'en'
+                          ? 'bg-sky-500 text-white font-semibold'
+                          : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                      }`}
+                    >
+                      <span>English</span>
+                      {selectedPost?.en && (
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                      )}
+                    </button>
+                  </div>
                 </div>
                 <div className="truncate text-sm font-bold text-slate-800 dark:text-slate-100">
                   {selectedPost?.title ?? `草稿 #${selectedId}`}

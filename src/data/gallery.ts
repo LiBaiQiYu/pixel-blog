@@ -30,10 +30,13 @@ export const GALLERY_PHOTOS: GalleryPhoto[] = entries
       lat: locationVisible ? entry.lat : undefined,
       lon: locationVisible ? entry.lon : undefined,
       area: locationVisible ? entry.area : undefined,
+      areaEn: locationVisible ? entry.areaEn : undefined,
       place: locationVisible ? entry.place : undefined,
+      placeEn: locationVisible ? entry.placeEn : undefined,
       city: locationVisible ? entry.city : undefined,
       country: locationVisible ? entry.country : undefined,
       locationName: locationVisible ? entry.locationName : undefined,
+      locationNameEn: locationVisible ? entry.locationNameEn : undefined,
       src: galleryAsset(assets?.thumbnail) ?? `/gallery/${entry.id}.webp`,
       medium:
         galleryAsset(assets?.medium) ??

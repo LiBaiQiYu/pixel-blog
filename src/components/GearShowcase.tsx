@@ -13,6 +13,7 @@ import { PixelBloom } from './PixelBloom';
 import { TactileLiquidGlassCard } from './TactileLiquidGlassCard';
 import { LiquidGlassButton } from './LiquidGlassControls';
 import { TerminalPopup } from './TerminalPopup';
+import { useLocale } from '../lib/i18n';
 
 type BrandKey =
   | 'apple'
@@ -141,18 +142,29 @@ interface Device {
   nameZh: string;
   nameEn: string;
   detail: string;
+  detailEn?: string;
   color?: DeviceColor;
   icon: React.ReactNode;
 }
 
+const CATEGORY_ZH: Record<string, string> = {
+  PHONE: '手机',
+  LAPTOP: '笔记本',
+  DESKTOP: '主机',
+  DISPLAY: '显示器',
+  MOUSE: '鼠标',
+  KEYBOARD: '键盘',
+  CHARGER: '充电器',
+};
+
 const ColorInfo: React.FC<{ color?: DeviceColor }> = ({ color }) => {
+  const { pick } = useLocale();
   if (!color) return null;
+  const label = pick(color.zh, color.en);
 
   return (
     <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-[9px] text-slate-500 dark:text-slate-400">
-      <span>
-        {color.zh} / {color.en}
-      </span>
+      <span>{label}</span>
       <span
         className={`h-2.5 shrink-0 rounded-[2px] border border-slate-400/60 shadow-inner dark:border-white/30 ${
           color.hex2 ? 'w-3.5' : 'w-2.5'
@@ -162,7 +174,7 @@ const ColorInfo: React.FC<{ color?: DeviceColor }> = ({ color }) => {
             ? `linear-gradient(to right, ${color.hex} 0 50%, ${color.hex2} 50% 100%)`
             : color.hex,
         }}
-        title={`${color.zh} / ${color.en}`}
+        title={label}
       />
     </div>
   );
@@ -193,6 +205,7 @@ const DEVICES: Device[] = [
     nameZh: 'MacBook Pro（M1 Max）',
     nameEn: 'MacBook Pro (M1 Max)',
     detail: '32GB 统一内存 · 512GB',
+    detailEn: '32GB Unified Memory · 512GB',
     color: { zh: '银色', en: 'Silver', hex: '#e5e7eb' },
     icon: <Laptop className="h-4 w-4" />,
   },
@@ -202,6 +215,7 @@ const DEVICES: Device[] = [
     nameZh: 'Intel NUC13 Extreme 猛禽峡谷',
     nameEn: 'Intel NUC 13 Extreme Raptor Canyon',
     detail: 'i9-13900K · 64GB DDR5 · 3×1TB · RTX 4080 FE 16G 公版',
+    detailEn: 'i9-13900K · 64GB DDR5 · 3×1TB · RTX 4080 FE 16GB',
     color: { zh: '黑色', en: 'Black', hex: '#111827' },
     icon: <Cpu className="h-4 w-4" />,
   },
@@ -211,6 +225,7 @@ const DEVICES: Device[] = [
     nameZh: '海信 GX 27 英寸 2027 款 Mini LED 显示器',
     nameEn: 'Hisense GX 27-inch (2027) Mini LED Monitor',
     detail: 'XDR2000 · 2304 分区 · 玻璃基',
+    detailEn: 'XDR2000 · 2304 Zones · Glass Substrate',
     color: {
       zh: '正面黑色 / 背面白色',
       en: 'Front Black / Back White',
@@ -225,6 +240,7 @@ const DEVICES: Device[] = [
     nameZh: '罗技 G102 Prodigy 游戏鼠标',
     nameEn: 'Logitech G102 Prodigy Gaming Mouse',
     detail: '第一代',
+    detailEn: '1st Gen',
     color: { zh: '黑色', en: 'Black', hex: '#111827' },
     icon: <Mouse className="h-4 w-4" />,
   },
@@ -234,6 +250,7 @@ const DEVICES: Device[] = [
     nameZh: '罗技 G102 Prodigy 游戏鼠标',
     nameEn: 'Logitech G102 Prodigy Gaming Mouse',
     detail: '第一代',
+    detailEn: '1st Gen',
     color: { zh: '白色', en: 'White', hex: '#f8fafc' },
     icon: <Mouse className="h-4 w-4" />,
   },
@@ -243,6 +260,7 @@ const DEVICES: Device[] = [
     nameZh: '罗技 G102 LIGHTSYNC 游戏鼠标',
     nameEn: 'Logitech G102 LIGHTSYNC Gaming Mouse',
     detail: '第二代',
+    detailEn: '2nd Gen',
     color: { zh: '蓝色', en: 'Blue', hex: '#3b82f6' },
     icon: <Mouse className="h-4 w-4" />,
   },
@@ -252,6 +270,7 @@ const DEVICES: Device[] = [
     nameZh: '罗技 MX Master 3S',
     nameEn: 'Logitech MX Master 3S',
     detail: '办公',
+    detailEn: 'Office',
     color: { zh: '黑色', en: 'Black', hex: '#111827' },
     icon: <Mouse className="h-4 w-4" />,
   },
@@ -261,6 +280,7 @@ const DEVICES: Device[] = [
     nameZh: '雷蛇黑寡妇蜘蛛 V4 75% 键盘',
     nameEn: 'Razer BlackWidow V4 75%',
     detail: '75% 配列 · 热插拔',
+    detailEn: '75% Layout · Hot-Swap',
     color: { zh: '白色', en: 'White', hex: '#f8fafc' },
     icon: <Keyboard className="h-4 w-4" />,
   },
@@ -270,6 +290,7 @@ const DEVICES: Device[] = [
     nameZh: 'Keychron 京东京造版 K2',
     nameEn: 'Keychron K2 (JD Edition)',
     detail: '84 配列 · 热插拔 · Gateron G Silver Pro · 办公',
+    detailEn: '84-Key · Hot-Swap · Gateron G Silver Pro · Office',
     icon: <Keyboard className="h-4 w-4" />,
   },
   {
@@ -278,6 +299,7 @@ const DEVICES: Device[] = [
     nameZh: 'RK R98',
     nameEn: 'Royal Kludge R98',
     detail: '98 配列 · 热插拔 · 风铃轴 · Razer PBT 白色键帽',
+    detailEn: '98-Key · Hot-Swap · Wind Chime Switches · Razer White PBT',
     color: { zh: '白色', en: 'White', hex: '#f8fafc' },
     icon: <Keyboard className="h-4 w-4" />,
   },
@@ -287,6 +309,7 @@ const DEVICES: Device[] = [
     nameZh: 'RK R75',
     nameEn: 'Royal Kludge R75',
     detail: '75% 配列 · 热插拔 · 烟雨轴 · Pixel XDA 键帽',
+    detailEn: '75% Layout · Hot-Swap · Misty Rain Switches · Pixel XDA',
     color: { zh: '白色', en: 'White', hex: '#f8fafc' },
     icon: <Keyboard className="h-4 w-4" />,
   },
@@ -310,6 +333,7 @@ const DEVICES: Device[] = [
     nameZh: '酷态科 30 号 Ultra 充电器',
     nameEn: 'CUKTECH 30 Ultra Charger',
     detail: '300W · 屏幕 · 5525 电源口',
+    detailEn: '300W · Display · DC 5525 Port',
     icon: <Zap className="h-4 w-4" />,
   },
   {
@@ -318,6 +342,7 @@ const DEVICES: Device[] = [
     nameZh: '酷态科 10 号 Ultra 充电器',
     nameEn: 'CUKTECH 10 Ultra Charger',
     detail: '屏幕 · 支持米家',
+    detailEn: 'Display · Mi Home',
     icon: <Zap className="h-4 w-4" />,
   },
   {
@@ -326,6 +351,7 @@ const DEVICES: Device[] = [
     nameZh: '酷态科 6 号 Ultra 充电器',
     nameEn: 'CUKTECH 6 Ultra Charger',
     detail: '屏幕 · 支持 AVS',
+    detailEn: 'Display · AVS Support',
     icon: <Zap className="h-4 w-4" />,
   },
   {
@@ -334,11 +360,13 @@ const DEVICES: Device[] = [
     nameZh: '绿联 45W 屏显充电器 X740',
     nameEn: 'UGREEN 45W Display Charger X740',
     detail: '45W · 屏幕显示',
+    detailEn: '45W · Smart Display',
     icon: <Zap className="h-4 w-4" />,
   },
 ];
 
 export const GearShowcase: React.FC = () => {
+  const { pick } = useLocale();
   const cardRef = useRef<HTMLButtonElement | null>(null);
   const [open, setOpen] = useState(false);
   const [originRect, setOriginRect] = useState<DOMRect | null>(null);
@@ -363,7 +391,7 @@ export const GearShowcase: React.FC = () => {
         onClick={openPopup}
         style={{ opacity: sourceHidden ? 0 : 1 }}
         className="group block h-full w-full text-left transition-opacity duration-200 focus:outline-none"
-        title="查看我的电子产品柜"
+        title={pick('查看我的电子产品柜', 'Open gear cabinet')}
       >
         <TactileLiquidGlassCard
           accentRgb={[16, 185, 129]}
@@ -379,10 +407,10 @@ export const GearShowcase: React.FC = () => {
             <div className="flex items-start justify-between gap-2">
               <div>
                 <div className="font-mono text-[9px] tracking-wider text-emerald-600 dark:text-emerald-300">
-                  GEAR / CABINET
+                  {pick('数码装备', 'GEAR / CABINET')}
                 </div>
                 <h3 className="mt-1 text-sm font-bold text-slate-900 dark:text-white">
-                  我的电子产品柜
+                  {pick('我的电子产品柜', 'My Gear Cabinet')}
                 </h3>
               </div>
               <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[9px] text-emerald-700 dark:text-emerald-300">
@@ -391,13 +419,16 @@ export const GearShowcase: React.FC = () => {
             </div>
             <div className="flex items-center gap-1.5 text-sky-600 dark:text-cyan-300">
               <Cpu className="h-3.5 w-3.5" />
-              GADGETS / HARDWARE
+              {pick('设备与外设', 'GADGETS / HARDWARE')}
             </div>
             <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-              正在服役的手机、电脑、显示器与外设，以及那些留下深刻印象的设备。
+              {pick(
+                '正在服役的手机、电脑、显示器与外设，以及那些留下深刻印象的设备。',
+                'Daily-driver phones, computers, monitors, peripherals, and memorable hardware.'
+              )}
             </p>
             <span className="mt-auto inline-flex items-center gap-1 font-mono text-[9px] text-slate-400 transition-colors group-hover:text-emerald-600 dark:group-hover:text-emerald-300">
-              CLICK TO OPEN →
+              {pick('点击打开清单 →', 'CLICK TO OPEN →')}
             </span>
           </div>
         </TactileLiquidGlassCard>
@@ -407,7 +438,7 @@ export const GearShowcase: React.FC = () => {
         open={open}
         originRect={originRect}
         onClose={closePopup}
-        ariaLabel="我的电子产品柜"
+        ariaLabel={pick('我的电子产品柜', 'My Gear Cabinet')}
         targetWidth={720}
         targetHeight={570}
         lockScroll
@@ -428,10 +459,10 @@ export const GearShowcase: React.FC = () => {
             </span>
             <div className="min-w-0">
               <div className="truncate text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-                GEAR CABINET // 我的电子产品柜
+                {pick('我的电子产品柜', 'GEAR CABINET')}
               </div>
               <div className="text-[9px] text-slate-500">
-                {DEVICES.length} DEVICES · ACTIVE
+                {pick(`${DEVICES.length} 件设备 · 正在服役`, `${DEVICES.length} DEVICES · ACTIVE`)}
               </div>
             </div>
           </div>
@@ -440,8 +471,8 @@ export const GearShowcase: React.FC = () => {
             accent="rose"
             onClick={closePopup}
             className="h-8 w-8 shrink-0 rounded-full text-slate-500 hover:text-rose-500 dark:text-slate-300 dark:hover:text-rose-300"
-            aria-label="收起我的电子产品柜"
-            title="收起"
+            aria-label={pick('收起我的电子产品柜', 'Close gear cabinet')}
+            title={pick('收起', 'Close')}
           >
             <X className="h-4 w-4" />
           </LiquidGlassButton>
@@ -450,7 +481,7 @@ export const GearShowcase: React.FC = () => {
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4">
           <div className="mb-2 flex items-center gap-2 font-mono text-[9px] text-slate-500">
             <span className="h-1.5 w-1.5 bg-emerald-400" />
-            正在服役 / CURRENTLY IN SERVICE
+            {pick('正在服役', 'CURRENTLY IN SERVICE')}
           </div>
           <div className="space-y-2">
             {DEVICES.map((device, index) => (
@@ -468,23 +499,21 @@ export const GearShowcase: React.FC = () => {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                     <span className="text-[11px] font-semibold text-slate-900 dark:text-white">
-                      {device.nameZh}
+                      {pick(device.nameZh, device.nameEn)}
                     </span>
                     <span className="font-mono text-[8px] text-slate-400">
-                      {BRAND_META[device.brand].label} · {device.category}
+                      {BRAND_META[device.brand].label} ·{' '}
+                      {pick(CATEGORY_ZH[device.category] ?? device.category, device.category)}
                     </span>
-                  </div>
-                  <div className="truncate font-mono text-[9px] text-slate-500">
-                    {device.nameEn}
                   </div>
                   <ColorInfo color={device.color} />
                 </div>
                 <div className="max-w-[46%] shrink-0 text-right">
                   <div className="font-mono text-[9px] leading-relaxed text-slate-500">
-                    {device.detail}
+                    {pick(device.detail, device.detailEn ?? device.detail)}
                   </div>
                   <div className="mt-1 font-mono text-[8px] text-emerald-600 dark:text-emerald-400">
-                    ACTIVE
+                    {pick('服役中', 'ACTIVE')}
                   </div>
                 </div>
               </div>
@@ -493,8 +522,8 @@ export const GearShowcase: React.FC = () => {
         </div>
 
         <div className="flex shrink-0 items-center justify-between gap-3 border-t border-emerald-500/15 px-4 py-2 font-mono text-[9px] text-slate-500">
-          <span>[EOF] gear inventory</span>
-          <span>click outside to close</span>
+          <span>{pick('装备清单', '[EOF] gear inventory')}</span>
+          <span>{pick('点击空白处关闭', 'click outside to close')}</span>
         </div>
       </PixelBloom>
     </>
@@ -502,6 +531,7 @@ export const GearShowcase: React.FC = () => {
 };
 
 export const TerminalGearShowcase: React.FC = () => {
+  const { pick } = useLocale();
   const cardRef = useRef<HTMLButtonElement | null>(null);
   const revealTimerRef = useRef<number | null>(null);
   const [open, setOpen] = useState(false);
@@ -548,15 +578,15 @@ export const TerminalGearShowcase: React.FC = () => {
         onClick={openPopup}
         style={{ opacity: sourceHidden ? 0 : 1 }}
         className="group flex h-full flex-col gap-2 rounded-xl border border-emerald-500/30 bg-white/40 p-3 text-left transition-opacity duration-200 hover:border-emerald-400/60 hover:bg-emerald-500/5 dark:bg-slate-950/50"
-        title="查看电子产品柜"
+        title={pick('查看电子产品柜', 'View gear cabinet')}
       >
         <div className="flex items-start justify-between gap-2">
           <div>
             <div className="font-mono text-[9px] tracking-wider text-emerald-700 dark:text-emerald-300">
-              GEAR CABINET //
+              {pick('数码装备', 'GEAR CABINET')}
             </div>
             <h3 className="mt-1 text-sm font-bold text-slate-900 dark:text-white">
-              我的电子产品柜
+              {pick('我的电子产品柜', 'My Gear Cabinet')}
             </h3>
           </div>
           <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[9px] text-emerald-700 dark:text-emerald-300">
@@ -565,10 +595,13 @@ export const TerminalGearShowcase: React.FC = () => {
         </div>
         <div className="flex items-center gap-1.5 font-mono text-[10px] text-cyan-700 dark:text-cyan-300">
           <Cpu className="h-3.5 w-3.5" />
-          gadgets / hardware
+          {pick('设备与外设', 'gadgets / hardware')}
         </div>
         <p className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
-          正在服役的手机、电脑、显示器与外设，以及那些留下深刻印象的设备。
+          {pick(
+            '正在服役的手机、电脑、显示器与外设，以及那些留下深刻印象的设备。',
+            'Daily-driver phones, computers, monitors, peripherals, and memorable hardware.'
+          )}
         </p>
         <span className="mt-auto font-mono text-[9px] text-emerald-600 transition-colors group-hover:text-emerald-500 dark:text-emerald-300">
           $ cat gear.log <span className="animate-pulse">_</span>
@@ -582,8 +615,8 @@ export const TerminalGearShowcase: React.FC = () => {
         accent="emerald"
         icon={<Cpu className="h-3.5 w-3.5" />}
         title="carlos@libai:~/about/gear"
-        subtitle={`${DEVICES.length} DEVICES · ACTIVE`}
-        footerLeft="[EOF] gear inventory"
+        subtitle={pick(`${DEVICES.length} 件设备 · 正在服役`, `${DEVICES.length} DEVICES · ACTIVE`)}
+        footerLeft={pick('装备清单', '[EOF] gear inventory')}
         targetHeight={570}
       >
         <div className="space-y-2">
@@ -605,19 +638,17 @@ export const TerminalGearShowcase: React.FC = () => {
               <div className="min-w-0 flex-1 font-mono">
                 <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                   <span className="text-[11px] font-semibold text-slate-800 dark:text-slate-100">
-                    {device.nameZh}
+                    {pick(device.nameZh, device.nameEn)}
                   </span>
                   <span className="text-[8px] text-emerald-700 dark:text-emerald-400">
-                    {BRAND_META[device.brand].label} · {device.category}
+                    {BRAND_META[device.brand].label} ·{' '}
+                    {pick(CATEGORY_ZH[device.category] ?? device.category, device.category)}
                   </span>
-                </div>
-                <div className="truncate text-[9px] text-slate-500">
-                  {device.nameEn}
                 </div>
                 <ColorInfo color={device.color} />
               </div>
               <div className="max-w-[46%] shrink-0 text-right font-mono text-[9px] leading-relaxed text-slate-500 dark:text-slate-400">
-                {device.detail}
+                {pick(device.detail, device.detailEn ?? device.detail)}
               </div>
             </div>
           ))}

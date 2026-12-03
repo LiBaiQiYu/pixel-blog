@@ -1,6 +1,7 @@
 import React from 'react';
 import { X } from 'lucide-react';
 import { PixelBloom } from './PixelBloom';
+import { useLocale } from '../lib/i18n';
 
 type Accent = 'sky' | 'emerald';
 
@@ -69,6 +70,7 @@ export const TerminalPopup: React.FC<TerminalPopupProps> = ({
   targetHeight = 600,
   children,
 }) => {
+  const { pick } = useLocale();
   const styles = ACCENTS[accent];
 
   return (
@@ -110,7 +112,7 @@ export const TerminalPopup: React.FC<TerminalPopupProps> = ({
           type="button"
           onClick={onClose}
           className={`shrink-0 rounded border p-1.5 transition-colors ${styles.close}`}
-          aria-label={`关闭${title}`}
+          aria-label={pick(`关闭${title}`, `Close ${title}`)}
         >
           <X className="h-4 w-4" />
         </button>
@@ -122,7 +124,7 @@ export const TerminalPopup: React.FC<TerminalPopupProps> = ({
 
       <div className="flex shrink-0 items-center justify-between gap-3 border-t border-slate-300/60 px-4 py-2 font-mono text-[9px] text-slate-500 dark:border-white/10 dark:text-slate-500">
         <span>{footerLeft}</span>
-        <span>ESC / click outside to close</span>
+        <span>{pick('按 ESC 或点击空白处关闭', 'ESC / click outside to close')}</span>
       </div>
     </PixelBloom>
   );

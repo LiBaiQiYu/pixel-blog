@@ -150,16 +150,21 @@ export async function saveUploadedPhoto(result: {
 
 const EDITABLE_FIELDS = [
   'title',
+  'titleEn',
   'description',
+  'descriptionEn',
   'category',
   'area',
+  'areaEn',
   'place',
+  'placeEn',
   'date',
   'lat',
   'lon',
   'city',
   'country',
   'locationName',
+  'locationNameEn',
   'locationVisible',
   'accent',
 ] as const;

@@ -406,7 +406,15 @@ export const LiquidGlassButton: React.FC<LiquidGlassButtonProps> = (props) => {
   };
 
   const hasPositionClass = /\b(fixed|absolute|sticky)\b/.test(className);
-  const mergedClass = `${hasPositionClass ? '' : 'relative '}items-center justify-center ${
+  const hasDisplayClass =
+    /\b(flex|inline-flex|grid|inline-grid|block|inline-block|hidden)\b/.test(
+      className
+    );
+  const hasLeadingClass =
+    /\bleading-/.test(contentClassName) || /\bleading-/.test(className);
+  const mergedClass = `${hasPositionClass ? '' : 'relative '}${
+    hasDisplayClass ? '' : 'inline-flex '
+  }items-center justify-center ${
     glReady
       ? 'navbar-gl-btn'
       : `lg-css-control ${active ? 'lg-css-control-active' : ''}`
@@ -425,7 +433,9 @@ export const LiquidGlassButton: React.FC<LiquidGlassButtonProps> = (props) => {
       )}
       <span
         ref={contentRef}
-        className={`relative z-10 inline-flex items-center justify-center gap-1.5 will-change-transform ${contentClassName}`}
+        className={`relative z-10 inline-flex items-center justify-center gap-1.5 ${
+          hasLeadingClass ? '' : 'leading-none '
+        }will-change-transform ${contentClassName}`}
       >
         {children}
       </span>

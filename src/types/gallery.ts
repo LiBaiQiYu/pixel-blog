@@ -29,10 +29,14 @@ export interface GalleryMeta {
 export interface GalleryPhoto {
   id: string;
   title: string;
+  titleEn?: string;
   category: string;
   area?: string;
+  areaEn?: string;
   place?: string;
+  placeEn?: string;
   description: string;
+  descriptionEn?: string;
   date: string;
   width: number;
   height: number;
@@ -46,6 +50,7 @@ export interface GalleryPhoto {
   city?: string;
   country?: string;
   locationName?: string;
+  locationNameEn?: string;
   locationVisible?: boolean;
   accent: 'cyan' | 'magenta' | 'emerald' | 'amber' | 'violet';
   meta: GalleryMeta;

@@ -1104,10 +1104,13 @@ function LibraryEditor({
 }) {
   const [form, setForm] = useState({
     title: item.entry.title,
+    titleEn: item.entry.titleEn ?? '',
     description: item.entry.description,
+    descriptionEn: item.entry.descriptionEn ?? '',
     category: item.entry.category,
     area: item.entry.area ?? '',
     place: item.entry.place ?? '',
+    placeEn: item.entry.placeEn ?? '',
     tags: item.meta?.tags?.join(', ') ?? '',
     date: toLocalDateTime(item.entry.date),
     locationVisible: item.entry.locationVisible !== false,
@@ -1221,6 +1224,25 @@ function LibraryEditor({
             value={form.description}
             onChange={(event) => update('description', event.target.value)}
             rows={4}
+            className="w-full rounded-lg border border-slate-300/60 dark:border-white/10 bg-white dark:bg-slate-950/70 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 outline-none focus:border-cyan-400/50"
+          />
+        </label>
+        <Field
+          label="英文标题（可选 / titleEn）"
+          value={form.titleEn}
+          onChange={(value) => update('titleEn', value)}
+        />
+        <Field
+          label="英文地点（可选 / placeEn）"
+          value={form.placeEn}
+          onChange={(value) => update('placeEn', value)}
+        />
+        <label className="space-y-1 text-[10px] font-mono text-slate-500 dark:text-slate-400 sm:col-span-2">
+          英文描述（可选 / descriptionEn）
+          <textarea
+            value={form.descriptionEn}
+            onChange={(event) => update('descriptionEn', event.target.value)}
+            rows={3}
             className="w-full rounded-lg border border-slate-300/60 dark:border-white/10 bg-white dark:bg-slate-950/70 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 outline-none focus:border-cyan-400/50"
           />
         </label>

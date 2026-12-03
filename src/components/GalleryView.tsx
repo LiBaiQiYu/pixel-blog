@@ -17,6 +17,11 @@ import { useLiveVideo } from '../hooks/useLiveVideo';
 import { LiveProgressRing } from './LiveProgressRing';
 import { PhotoSwiperDetail } from './PhotoSwiperDetail';
 import { LiquidGlassTabs } from './LiquidGlassControls';
+import {
+  localizePhoto,
+  translateCategory,
+  useLocale,
+} from '../lib/i18n';
 import { GALLERY_CATEGORIES, GALLERY_PHOTOS } from '../data/gallery';
 import type { GalleryPhoto } from '../types/gallery';
 import type { ThemeMode } from '../types/blog';
@@ -84,6 +89,11 @@ const GalleryCard: React.FC<{
   });
   const [thumbActive, setThumbActive] = useState(cardDelay === 0);
   const [playing, setPlaying] = useState(false);
+  const { locale } = useLocale();
+  const displayPhoto = useMemo(
+    () => localizePhoto(photo, locale),
+    [photo, locale]
+  );
   const [thumbnailLoaded, setThumbnailLoaded] = useState(false);
   const pendingLiveRef = useRef(false);
   const hasLiveSource = Boolean(photo.meta.liveVideo);
@@ -282,7 +292,7 @@ const GalleryCard: React.FC<{
       {/* Top badges */}
       <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2">
         <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-slate-950/75 text-cyan-200 border border-white/15 backdrop-blur-md">
-          {photo.category}
+          {displayPhoto.categoryLabel}
         </span>
         {hasLive && (
           <LiveProgressRing
@@ -298,11 +308,11 @@ const GalleryCard: React.FC<{
       {/* Bottom readable caption */}
       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950 via-slate-950/70 to-transparent p-3 pt-10 pointer-events-none">
         <div className="text-xs sm:text-sm font-semibold text-white truncate">
-          {photo.title}
+          {displayPhoto.title}
         </div>
         <div className="mt-0.5 flex items-center justify-between gap-2 text-[10px] font-mono text-slate-300">
           <span className="truncate">
-            {photo.place ?? photo.city ?? photo.category}
+            {displayPhoto.place ?? displayPhoto.city ?? displayPhoto.categoryLabel}
           </span>
           <span className="shrink-0">
             {dateFormatter.format(new Date(photo.date))}
@@ -321,6 +331,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
   onPreviewClose,
   onBackHome,
 }) => {
+  const { locale, pick } = useLocale();
   const [activeCategory, setActiveCategory] = useState<string>('全部');
   const [displayMode, setDisplayMode] = useState<'grid' | 'map'>('grid');
   const [visibleCount, setVisibleCount] = useState(INITIAL_BATCH);
@@ -482,10 +493,12 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
             className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 transition-colors hover:bg-slate-200/60 hover:text-slate-900 dark:hover:bg-white/10 dark:hover:text-white"
           >
             <ChevronLeft className="h-3 w-3" />
-            首页
+            {pick('首页', 'Home')}
           </button>
           <span className="text-slate-400/60">/</span>
-          <span className="text-sky-600 dark:text-cyan-300">生活画廊</span>
+          <span className="text-sky-600 dark:text-cyan-300">
+            {pick('生活画廊', 'Gallery')}
+          </span>
         </div>
       )}
 
@@ -497,12 +510,14 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
           </div>
           <div className="min-w-0">
             <h2 className="font-pixel text-xs sm:text-sm text-slate-900 dark:text-white">
-              <span className="hidden sm:inline">LIFE GALLERY // </span>
-              生活画廊
+              {pick('生活画廊', 'LIFE GALLERY')}
             </h2>
             <p className="hidden text-[11px] font-mono text-slate-500 dark:text-slate-400 sm:flex sm:items-center sm:gap-1">
               <Image className="w-3 h-3 text-pink-500" />
-              生活照片分享 · 旅行 / 代码 / 饮食 / 日常
+              {pick(
+                '生活照片分享 · 旅行 / 代码 / 饮食 / 日常',
+                'Photo journal · Travel / Code / Food / Daily'
+              )}
             </p>
           </div>
           <span className="ml-1 shrink-0 whitespace-nowrap rounded border border-sky-400/20 bg-sky-500/10 px-2 py-0.5 text-[10px] font-mono text-sky-700 dark:border-white/10 dark:bg-white/5 dark:text-cyan-300">
@@ -514,7 +529,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
           <LiquidGlassTabs
             value={displayMode}
             onChange={(mode) => setDisplayMode(mode)}
-            ariaLabel="画廊显示模式"
+            ariaLabel={pick('画廊显示模式', 'Gallery View Mode')}
             accent="sky"
             tabClassName="px-4 py-2 font-mono text-xs"
             options={[
@@ -523,7 +538,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
                 label: (
                   <>
                     <LayoutGrid className="h-3.5 w-3.5" />
-                    图集
+                    {pick('图集', 'Grid')}
                   </>
                 ),
               },
@@ -532,7 +547,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
                 label: (
                   <>
                     <MapIcon className="h-3.5 w-3.5" />
-                    地图
+                    {pick('地图', 'Map')}
                   </>
                 ),
               },
@@ -542,12 +557,12 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
           <LiquidGlassTabs
             value={activeCategory}
             onChange={(category) => changeCategory(category)}
-            ariaLabel="画廊分类筛选"
+            ariaLabel={pick('画廊分类筛选', 'Filter by Category')}
             accent="sky"
             tabClassName="px-4 py-2 font-mono text-xs"
             options={GALLERY_CATEGORIES.map((category) => ({
               id: category,
-              label: category,
+              label: translateCategory(category, locale),
             }))}
           />
         </div>
@@ -588,7 +603,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
           className="flex h-16 items-center justify-center gap-2 font-mono text-[10px] text-slate-500 dark:text-slate-400"
         >
           <span className="h-1.5 w-1.5 animate-pulse bg-cyan-400" />
-          LOADING MORE…
+          {pick('加载更多…', 'LOADING MORE…')}
         </div>
       )}
 
@@ -598,7 +613,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
             <div className="flex h-[68vh] min-h-[480px] items-center justify-center rounded-2xl border border-slate-300/70 bg-slate-100/60 dark:border-white/15 dark:bg-slate-950/60 sm:min-h-[560px]">
               <div className="flex items-center gap-2 font-mono text-[10px] text-slate-500 dark:text-slate-400">
                 <span className="h-1.5 w-1.5 animate-pulse bg-cyan-400" />
-                LOADING MAP…
+                {pick('加载地图中…', 'LOADING MAP…')}
               </div>
             </div>
           }

@@ -3,9 +3,9 @@ import React from 'react';
 export type PixelHeroKind = 'invoker' | 'yi' | 'ezreal';
 
 const HERO_LABELS: Record<PixelHeroKind, string> = {
-  invoker: 'Invoker / 祈求者',
-  yi: 'Master Yi / 无极剑圣',
-  ezreal: 'Ezreal / 伊泽瑞尔',
+  invoker: 'Invoker',
+  yi: 'Master Yi',
+  ezreal: 'Ezreal',
 };
 
 const InvokerPixel: React.FC = () => (

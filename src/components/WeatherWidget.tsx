@@ -17,6 +17,7 @@ import {
 } from '../utils/weather';
 import type { WeatherData, WeatherKind } from '../types/weather';
 import type { WeatherStatus } from '../hooks/useWeather';
+import { useLocale } from '../lib/i18n';
 
 interface PixelWeatherIconProps {
   kind: WeatherKind;
@@ -195,6 +196,41 @@ export const PixelWeatherIcon: React.FC<PixelWeatherIconProps> = ({
 
 const PREVIEW_HOURS = Array.from({ length: 24 }, (_, index) => index);
 
+const WEATHER_KIND_EN: Record<WeatherKind, string> = {
+  sun: 'Sunny',
+  partly: 'Partly Cloudy',
+  cloud: 'Cloudy',
+  rain: 'Rain',
+  thunder: 'Thunderstorm',
+  snow: 'Snow',
+  sleet: 'Sleet',
+  hail: 'Hail',
+  haze: 'Haze',
+  sand: 'Sandstorm',
+  fog: 'Fog',
+  wind: 'Windy',
+};
+
+const INTENSITY_EN: Record<number, string> = {
+  1: 'Light',
+  2: 'Moderate',
+  3: 'Heavy',
+  4: 'Extreme',
+};
+
+const WEEKDAY_EN: Record<string, string> = {
+  今天: 'Today',
+  明天: 'Tmrw',
+  后天: 'Day 3',
+  周日: 'Sun',
+  周一: 'Mon',
+  周二: 'Tue',
+  周三: 'Wed',
+  周四: 'Thu',
+  周五: 'Fri',
+  周六: 'Sat',
+};
+
 interface WeatherWidgetProps {
   weather: WeatherData;
   status: WeatherStatus;
@@ -220,6 +256,7 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
   previewHour,
   onSetPreviewHour,
 }) => {
+  const { pick } = useLocale();
   const [showPreview, setShowPreview] = useState(false);
   const kind = useMemo(
     () => getWeatherKind(weather.current.code),
@@ -250,7 +287,7 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
                 <span className="text-base align-top">°C</span>
               </span>
               <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-                {weather.current.text}
+                {pick(weather.current.text, WEATHER_KIND_EN[kind])}
               </span>
               <span className="inline-flex items-center gap-1 text-[11px] font-mono text-slate-500 dark:text-slate-400">
                 <MapPin className="w-3 h-3 text-sky-500" />
@@ -259,22 +296,25 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
               {status === 'locating' && (
                 <span className="inline-flex items-center gap-1 text-[10px] font-mono text-sky-600 dark:text-cyan-300">
                   <span className="w-1.5 h-1.5 bg-sky-400 animate-pulse inline-block" />
-                  正在获取位置
+                  {pick('正在获取位置', 'Locating...')}
                 </span>
               )}
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono text-slate-500 dark:text-slate-400">
               <span className="flex items-center gap-1">
                 <CloudSun className="w-3 h-3 text-amber-500" />
-                体感 {weather.current.feelsLike}°
+                {pick('体感', 'Feels')} {weather.current.feelsLike}°
               </span>
               <span className="flex items-center gap-1">
                 <Droplets className="w-3 h-3 text-sky-500" />
-                湿度 {weather.current.humidity}%
+                {pick('湿度', 'Humidity')} {weather.current.humidity}%
               </span>
               <span className="flex items-center gap-1">
                 <Wind className="w-3 h-3 text-emerald-500" />
-                {weather.current.windDir} {weather.current.windScale} 级
+                {pick(
+                  `${weather.current.windDir} ${weather.current.windScale} 级`,
+                  `Wind Lv.${weather.current.windScale}`
+                )}
               </span>
             </div>
           </div>
@@ -288,7 +328,7 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
               className="flex-1 sm:flex-none min-w-[4.5rem] px-2.5 py-1.5 rounded-xl bg-white/45 dark:bg-slate-900/55 border border-slate-200/60 dark:border-white/10 text-center"
             >
               <div className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
-                {day.weekday}
+                {pick(day.weekday, WEEKDAY_EN[day.weekday] ?? day.weekday)}
               </div>
               <PixelWeatherIcon
                 kind={getWeatherKind(day.code)}
@@ -314,7 +354,7 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
           rel="noreferrer"
           className="truncate transition-colors hover:text-sky-500 dark:hover:text-cyan-300"
         >
-          天气数据由 {weather.source} 提供
+          {pick(`天气数据由 ${weather.source} 提供`, `Weather by ${weather.source}`)}
         </a>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 sm:justify-end">
           {hint && (
@@ -324,33 +364,41 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
           )}
           {(previewKind || previewHour !== null) && (
             <span className="basis-full text-pink-500 sm:basis-auto dark:text-pink-400">
-              背景预览中
+              {pick('背景预览中', 'Previewing')}
               {previewKind
-                ? `（${
+                ? ` (${pick(
                     WEATHER_KIND_OPTIONS.find((o) => o.kind === previewKind)
-                      ?.label ?? previewKind
-                  }${
+                      ?.label ?? previewKind,
+                    WEATHER_KIND_EN[previewKind]
+                  )}${
                     previewIntensity !== null
-                      ? ` · ${getIntensityLabel(previewIntensity)}`
+                      ? ` · ${pick(
+                          getIntensityLabel(previewIntensity),
+                          INTENSITY_EN[previewIntensity] ?? `Lv.${previewIntensity}`
+                        )}`
                       : ''
-                  }）`
+                  })`
                 : ''}
               {previewHour !== null
-                ? ` · ${String(previewHour).padStart(2, '0')}:00 太阳时`
+                ? ` · ${String(previewHour).padStart(2, '0')}:00`
                 : ''}
             </span>
           )}
-          <span className="whitespace-nowrap">更新于 {weather.updatedAt}</span>
+          <span className="whitespace-nowrap">
+            {pick(`更新于 ${weather.updatedAt}`, `Updated ${weather.updatedAt}`)}
+          </span>
           <LiquidGlassButton
             type="button"
             accent="sky"
             onClick={onRequestLocation}
             className="min-h-[34px] rounded-full px-3.5 py-1.5 font-mono text-[11px] text-slate-600 hover:text-sky-600 dark:text-slate-300 dark:hover:text-cyan-300"
             contentClassName="gap-1.5 whitespace-nowrap"
-            title="使用浏览器定位获取本地天气"
+            title={pick('使用浏览器定位获取本地天气', 'Use browser location for local weather')}
           >
             <Crosshair className="w-3.5 h-3.5" />
-            {status === 'live' ? '重新定位' : '使用我的位置'}
+            {status === 'live'
+              ? pick('重新定位', 'Relocate')
+              : pick('使用我的位置', 'My Location')}
           </LiquidGlassButton>
           <LiquidGlassButton
             type="button"
@@ -363,10 +411,10 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
                 : 'text-slate-600 hover:text-sky-600 dark:text-slate-300 dark:hover:text-cyan-300'
             }`}
             contentClassName="gap-1.5 whitespace-nowrap"
-            title="临时预览所有天气背景效果"
+            title={pick('临时预览所有天气背景效果', 'Preview weather background effects')}
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
-            效果预览
+            {pick('效果预览', 'Preview')}
           </LiquidGlassButton>
         </div>
       </div>
@@ -375,7 +423,7 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
       {showPreview && (
         <div className="mt-2.5 pt-2.5 border-t border-slate-200/50 dark:border-white/10 flex flex-wrap items-center gap-1.5">
           <span className="text-[10px] font-mono text-slate-400 dark:text-slate-500 mr-1">
-            背景效果:
+            {pick('背景效果:', 'Backdrop:')}
           </span>
           <LiquidGlassButton
             type="button"
@@ -388,7 +436,7 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
                 : 'text-slate-600 dark:text-slate-300'
             }`}
           >
-            自动（实况）
+            {pick('自动（实况）', 'Auto (Live)')}
           </LiquidGlassButton>
           {WEATHER_KIND_OPTIONS.map((option) => (
             <LiquidGlassButton
@@ -403,7 +451,7 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
                   : 'text-slate-600 dark:text-slate-300'
               }`}
             >
-              {option.label}
+              {pick(option.label, WEATHER_KIND_EN[option.kind])}
             </LiquidGlassButton>
           ))}
         </div>
@@ -413,7 +461,7 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
       {showPreview && (
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           <span className="mr-1 text-[10px] font-mono text-slate-400 dark:text-slate-500">
-            太阳时:
+            {pick('太阳时:', 'Solar Time:')}
           </span>
           <select
             value={previewHour ?? ''}
@@ -423,10 +471,13 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
               )
             }
             className="rounded-lg border border-slate-300/60 bg-white/40 px-2 py-0.5 font-mono text-[11px] text-slate-600 outline-none transition-colors hover:border-sky-400/50 focus:border-sky-400 dark:border-white/10 dark:bg-slate-900/50 dark:text-slate-300"
-            aria-label="预览太阳时"
-            title="按当前位置经度计算的太阳时，用于预览日出、日落和夜间背景"
+            aria-label={pick('预览太阳时', 'Preview solar time')}
+            title={pick(
+              '按当前位置经度计算的太阳时，用于预览日出、日落和夜间背景',
+              'Solar time by longitude to preview sunrise, sunset, and night sky'
+            )}
           >
-            <option value="">自动（当前时间）</option>
+            <option value="">{pick('自动（当前时间）', 'Auto (Current Time)')}</option>
             {PREVIEW_HOURS.map((hour) => (
               <option key={hour} value={hour}>
                 {String(hour).padStart(2, '0')}:00
@@ -434,7 +485,7 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
             ))}
           </select>
           <span className="ml-1 text-[10px] font-mono text-slate-400 dark:text-slate-500">
-            按经度模拟日出日落与月相
+            {pick('按经度模拟日出日落与月相', 'Simulates sunrise, sunset & moon phase')}
           </span>
         </div>
       )}
@@ -443,22 +494,22 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
       {showPreview && previewKind && (
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           <span className="text-[10px] font-mono text-slate-400 dark:text-slate-500 mr-1">
-            强度:
+            {pick('强度:', 'Intensity:')}
           </span>
           <LiquidGlassTabs
-            ariaLabel="天气强度选择"
+            ariaLabel={pick('天气强度选择', 'Weather intensity')}
             accent="fuchsia"
             value={String(previewIntensity ?? 1)}
             onChange={(val) => onSetPreviewIntensity(Number(val))}
             options={WEATHER_INTENSITY_LEVELS.map((level) => ({
               id: String(level.value),
-              label: level.label,
-              title: `强度 ${level.value}`,
+              label: pick(level.label, INTENSITY_EN[level.value] ?? `Lv.${level.value}`),
+              title: pick(`强度 ${level.value}`, `Level ${level.value}`),
             }))}
             tabClassName="px-4 py-2 text-xs"
           />
           <span className="text-[10px] font-mono text-slate-400 dark:text-slate-500 ml-1">
-            影响雨量、水花、雪花密度与积雪层次等
+            {pick('影响雨量、水花、雪花密度与积雪层次等', 'Controls rain density, splashes, snow & accumulation')}
           </span>
         </div>
       )}

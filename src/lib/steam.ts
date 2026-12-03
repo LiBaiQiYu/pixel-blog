@@ -82,6 +82,16 @@ const STEAM_STATE_LABELS: Record<number, string> = {
   6: '想玩游戏',
 };
 
+const STEAM_STATE_LABELS_EN: Record<number, string> = {
+  0: 'Offline',
+  1: 'Online',
+  2: 'Busy',
+  3: 'Away',
+  4: 'Snooze',
+  5: 'Looking to Trade',
+  6: 'Looking to Play',
+};
+
 const COUNTRY_LABELS: Record<string, string> = {
   CN: '中国',
   HK: '中国香港',
@@ -103,13 +113,49 @@ const COUNTRY_LABELS: Record<string, string> = {
   BR: '巴西',
 };
 
-export function steamStateLabel(state: number): string {
+const COUNTRY_LABELS_EN: Record<string, string> = {
+  CN: 'China',
+  HK: 'Hong Kong',
+  TW: 'Taiwan',
+  MO: 'Macau',
+  JP: 'Japan',
+  KR: 'South Korea',
+  SG: 'Singapore',
+  MY: 'Malaysia',
+  TH: 'Thailand',
+  US: 'United States',
+  CA: 'Canada',
+  GB: 'United Kingdom',
+  DE: 'Germany',
+  FR: 'France',
+  AU: 'Australia',
+  NZ: 'New Zealand',
+  RU: 'Russia',
+  BR: 'Brazil',
+};
+
+const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+export function steamStateLabel(
+  state: number,
+  locale: 'zh' | 'en' = 'zh'
+): string {
+  if (locale === 'en') {
+    return STEAM_STATE_LABELS_EN[state] ?? 'Unknown';
+  }
   return STEAM_STATE_LABELS[state] ?? '未知状态';
 }
 
-export function countryLabel(code: string | null): string | null {
+export function countryLabel(
+  code: string | null,
+  locale: 'zh' | 'en' = 'zh'
+): string | null {
   if (!code) return null;
-  return COUNTRY_LABELS[code.toUpperCase()] ?? code.toUpperCase();
+  const key = code.toUpperCase();
+  if (locale === 'en') {
+    return COUNTRY_LABELS_EN[key] ?? key;
+  }
+  return COUNTRY_LABELS[key] ?? key;
 }
 
 export function formatPlaytime(minutes: number): string {
@@ -125,9 +171,15 @@ export function formatHours(minutes: number): string {
   return hours.toFixed(1);
 }
 
-export function formatJoinedAt(seconds: number): string | null {
+export function formatJoinedAt(
+  seconds: number,
+  locale: 'zh' | 'en' = 'zh'
+): string | null {
   if (!seconds) return null;
   const date = new Date(seconds * 1000);
+  if (locale === 'en') {
+    return `${SHORT_MONTHS[date.getMonth()]} ${date.getFullYear()}`;
+  }
   return `${date.getFullYear()} 年 ${date.getMonth() + 1} 月`;
 }
 
@@ -139,11 +191,25 @@ export function formatDate(seconds: number): string | null {
   return `${date.getFullYear()}-${month}-${day}`;
 }
 
-export function formatRelative(seconds: number): string | null {
+export function formatRelative(
+  seconds: number,
+  locale: 'zh' | 'en' = 'zh'
+): string | null {
   if (!seconds) return null;
   const diff = Date.now() - seconds * 1000;
   if (diff < 0) return null;
   const minutes = Math.floor(diff / 60000);
+  if (locale === 'en') {
+    if (minutes < 1) return 'Just now';
+    if (minutes < 60) return `${minutes}m ago`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `${hours}h ago`;
+    const days = Math.floor(hours / 24);
+    if (days < 30) return `${days}d ago`;
+    const months = Math.floor(days / 30);
+    if (months < 12) return `${months}mo ago`;
+    return `${Math.floor(months / 12)}y ago`;
+  }
   if (minutes < 1) return '刚刚';
   if (minutes < 60) return `${minutes} 分钟前`;
   const hours = Math.floor(minutes / 60);

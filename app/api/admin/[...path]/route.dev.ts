@@ -252,14 +252,29 @@ async function handle(
   if (postMatch) {
     const id = decodeURIComponent(postMatch[1]);
     if (method === 'GET') {
-      return json({ id, markdown: await getBlogPostRaw(id) });
+      const localeParam = request.nextUrl.searchParams.get('locale');
+      const locale = localeParam === 'en' ? 'en' : 'zh';
+      try {
+        return json({ id, locale, markdown: await getBlogPostRaw(id, locale) });
+      } catch (err) {
+        if (locale === 'en') {
+          return json({ id, locale: 'en', markdown: '' });
+        }
+        throw err;
+      }
     }
     if (method === 'PUT') {
-      const body = await readJson<{ markdown?: string }>(request);
+      const body = await readJson<{ markdown?: string; locale?: 'zh' | 'en' }>(
+        request
+      );
       if (typeof body.markdown !== 'string') {
         return json({ error: '缺少 markdown 内容' }, 400);
       }
-      return json({ ok: true, items: await saveBlogPost(id, body.markdown) });
+      const locale = body.locale === 'en' ? 'en' : 'zh';
+      return json({
+        ok: true,
+        items: await saveBlogPost(id, body.markdown, locale),
+      });
     }
     if (method === 'DELETE') {
       return json({

@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Play, X } from 'lucide-react';
+import { useLocale } from '../lib/i18n';
 
 interface AvatarVideoModalProps {
   open: boolean;
@@ -49,6 +50,7 @@ export const AvatarVideoModal: React.FC<AvatarVideoModalProps> = ({
   videoUrl,
   onClose,
 }) => {
+  const { pick } = useLocale();
   const [box, setBox] = useState<Box>(() => ({
     left: originRect?.left ?? window.innerWidth / 2 - 80,
     top: originRect?.top ?? window.innerHeight / 2 - 80,
@@ -148,11 +150,11 @@ export const AvatarVideoModal: React.FC<AvatarVideoModalProps> = ({
         onClick={(event) => event.stopPropagation()}
         role="dialog"
         aria-modal="true"
-        aria-label="CarlosWhite 虚拟形象视频"
+        aria-label={pick('CarlosWhite 虚拟形象视频', 'CarlosWhite Avatar Video')}
       >
         <img
           src={imageUrl}
-          alt="CarlosWhite 虚拟形象"
+          alt={pick('CarlosWhite 虚拟形象', 'CarlosWhite Avatar')}
           className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ${
             expanded ? 'opacity-0' : 'opacity-100'
           }`}
@@ -176,14 +178,14 @@ export const AvatarVideoModal: React.FC<AvatarVideoModalProps> = ({
             <span className="flex h-6 w-6 items-center justify-center rounded-md border border-violet-400/30 bg-violet-500/15">
               <Play className="h-3 w-3" fill="currentColor" />
             </span>
-            <span>VIRTUAL AVATAR // 形象视频</span>
+            <span>{pick('形象视频', 'VIRTUAL AVATAR')}</span>
           </div>
           <button
             type="button"
             onClick={handleClose}
             className="pointer-events-auto rounded-lg border border-white/10 bg-slate-950/40 p-1.5 text-slate-400 transition-colors hover:bg-white/10 hover:text-white"
-            aria-label="关闭形象视频"
-            title="关闭 (Esc)"
+            aria-label={pick('关闭形象视频', 'Close avatar video')}
+            title={pick('关闭 (Esc)', 'Close (Esc)')}
           >
             <X className="h-4 w-4" />
           </button>

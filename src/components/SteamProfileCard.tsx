@@ -11,6 +11,7 @@ import {
   type SteamGame,
   type SteamSummary,
 } from '../lib/steam';
+import { useLocale } from '../lib/i18n';
 
 const CARD_GAME_COUNT = 5;
 
@@ -51,6 +52,7 @@ const topGamePercent = (game: SteamGame, games: SteamGame[]) => {
 };
 
 export const SteamProfileCard: React.FC = () => {
+  const { locale, pick } = useLocale();
   const summary = useSteamSummary();
   const cardRef = useRef<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(false);
@@ -85,7 +87,7 @@ export const SteamProfileCard: React.FC = () => {
         ref={cardRef}
         role="button"
         tabIndex={0}
-        aria-label="查看完整 Steam 游戏档案"
+        aria-label={pick('查看完整 Steam 游戏档案', 'View full Steam profile')}
         onClick={openModal}
         onKeyDown={(event) => {
           if (event.key === 'Enter' || event.key === ' ') {
@@ -114,7 +116,7 @@ export const SteamProfileCard: React.FC = () => {
               </span>
               <div>
                 <div className="flex items-center gap-2 font-mono text-[9px] tracking-wider text-sky-600 dark:text-cyan-300">
-                  STEAM LIBRARY // 游戏库
+                  {pick('Steam 游戏库', 'STEAM LIBRARY')}
                   {level && (
                     <span className="rounded bg-sky-500/10 px-1 py-0.5 text-[8px] leading-none dark:bg-cyan-400/10">
                       LV.{level.level}
@@ -122,7 +124,7 @@ export const SteamProfileCard: React.FC = () => {
                   )}
                 </div>
                 <h2 className="mt-0.5 text-sm font-bold text-slate-900 dark:text-white">
-                  时间都去哪儿了
+                  {pick('时间都去哪儿了', 'Where the Hours Went')}
                 </h2>
               </div>
             </div>
@@ -164,36 +166,45 @@ export const SteamProfileCard: React.FC = () => {
                   </span>
                   <span className="mt-0.5 block truncate font-mono text-[10px] text-slate-500 dark:text-slate-400">
                     {profile.currentGame
-                      ? `正在玩 ${profile.currentGame.name}`
-                      : steamStateLabel(profile.state)}
-                    {joinedYear ? ` · ${joinedYear} 加入` : ''}
+                      ? pick(`正在玩 ${profile.currentGame.name}`, `Playing ${profile.currentGame.name}`)
+                      : steamStateLabel(profile.state, locale)}
+                    {joinedYear
+                      ? pick(` · ${joinedYear} 加入`, ` · Joined ${joinedYear}`)
+                      : ''}
                   </span>
                 </span>
               </div>
             ) : (
               <div className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
-                Steam 资料暂不可见
+                {pick('Steam 资料暂不可见', 'Steam profile is private')}
               </div>
             )}
 
             <div className="grid grid-cols-3 gap-2">
               {[
                 {
-                  label: '总时长',
+                  label: pick('总时长', 'TOTAL'),
                   value: formatPlaytime(library?.totalMinutes ?? 0),
                   hint: library
-                    ? `≈ ${Math.max(1, Math.round(library.totalMinutes / 1440))} 天`
+                    ? pick(
+                        `≈ ${Math.max(1, Math.round(library.totalMinutes / 1440))} 天`,
+                        `≈ ${Math.max(1, Math.round(library.totalMinutes / 1440))} days`
+                      )
                     : '—',
                 },
                 {
-                  label: '游戏数',
+                  label: pick('游戏数', 'GAMES'),
                   value: String(library?.totalGames ?? 0),
-                  hint: library?.playedGames ? `已玩 ${library.playedGames} 款` : '—',
+                  hint: library?.playedGames
+                    ? pick(`已玩 ${library.playedGames} 款`, `${library.playedGames} played`)
+                    : '—',
                 },
                 {
-                  label: '近两周',
+                  label: pick('近两周', 'PAST 2W'),
                   value: formatPlaytime(library?.twoWeekMinutes ?? 0),
-                  hint: recent ? `多在 ${recent.name}` : '近 14 天',
+                  hint: recent
+                    ? pick(`多在 ${recent.name}`, `Mostly ${recent.name}`)
+                    : pick('近 14 天', 'Last 14 days'),
                 },
               ].map((stat) => (
                 <div
@@ -217,8 +228,12 @@ export const SteamProfileCard: React.FC = () => {
           {topGames.length > 0 && (
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2 font-mono text-[9px] tracking-wider text-slate-400 dark:text-slate-500">
-                <span>TOP PLAYTIME</span>
-                {recent && <span className="truncate">最近在玩 {recent.name}</span>}
+                <span>{pick('最常游玩', 'TOP PLAYTIME')}</span>
+                {recent && (
+                  <span className="truncate">
+                    {pick(`最近在玩 ${recent.name}`, `Recently played ${recent.name}`)}
+                  </span>
+                )}
               </div>
               {topGames.map((game, index) => (
                 <div
@@ -249,11 +264,13 @@ export const SteamProfileCard: React.FC = () => {
               ))}
               <div className="flex items-center justify-between gap-2 pt-0.5 font-mono text-[9px] text-slate-400 dark:text-slate-500">
                 <span>
-                  TOP {topGames.length}
-                  {library ? ` / ${library.totalGames} 款` : ''}
+                  {pick(
+                    `前 ${topGames.length} 款${library ? ` / 共 ${library.totalGames} 款` : ''}`,
+                    `TOP ${topGames.length}${library ? ` / ${library.totalGames} games` : ''}`
+                  )}
                 </span>
                 <span className="inline-flex items-center gap-1 text-sky-600 dark:text-cyan-300">
-                  点击查看完整档案
+                  {pick('点击查看完整档案', 'View full library')}
                   <ArrowRight className="h-3 w-3" />
                 </span>
               </div>

@@ -1,6 +1,10 @@
+'use client';
+
 import React from 'react';
+import { useLocale } from '../lib/i18n';
 
 export const RouteLoading: React.FC = () => {
+  const { pick } = useLocale();
   return (
     <div role="status" aria-live="polite" className="animate-fadeIn space-y-5 pb-16">
       <div className="flex items-center justify-between gap-3">
@@ -10,7 +14,7 @@ export const RouteLoading: React.FC = () => {
         </div>
         <div className="flex items-center gap-2 font-pixel text-[9px] tracking-wider text-sky-600 dark:text-cyan-300">
           <span className="h-1.5 w-1.5 animate-pulse bg-sky-500 dark:bg-cyan-300" />
-          LOADING ARTICLE
+          {pick('正在加载文章', 'LOADING ARTICLE')}
         </div>
       </div>
 
@@ -42,7 +46,7 @@ export const RouteLoading: React.FC = () => {
         <span className="relative h-1 w-36 overflow-hidden bg-slate-300/60 dark:bg-slate-800">
           <span className="route-loading-scan absolute inset-y-0 w-1/2 bg-sky-500 dark:bg-cyan-300" />
         </span>
-        <span>正在从 R2 读取文章…</span>
+        <span>{pick('正在从 R2 读取文章…', 'Fetching article from R2…')}</span>
       </div>
     </div>
   );

@@ -8,6 +8,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { TactileLiquidGlassCard } from './TactileLiquidGlassCard';
+import { useLocale } from '../lib/i18n';
 import { LiquidGlassButton } from './LiquidGlassControls';
 import { FriendAvatar } from './FriendAvatar';
 import { FriendApplyModal } from './FriendApplyModal';
@@ -256,6 +257,7 @@ const FriendSkeletons: React.FC = () => (
 );
 
 export const FriendsView: React.FC = () => {
+  const { pick } = useLocale();
   const [friends, setFriends] = useState<FriendLink[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -305,13 +307,22 @@ export const FriendsView: React.FC = () => {
                 // FRIENDS
               </div>
               <h1 className="mt-4 flex items-center gap-3 font-black text-5xl tracking-tight text-slate-900 dark:text-white sm:text-6xl">
-                友链
+                {pick('友链', 'Friends')}
                 <Link2 className="h-8 w-8 rotate-[-12deg] text-violet-500 dark:text-violet-300" />
               </h1>
               <p className="mt-5 max-w-sm text-sm leading-7 text-slate-600 dark:text-slate-300">
-                一些志同道合的朋友，
-                <br />
-                在各自的世界里发光。
+                {pick(
+                  <>
+                    一些志同道合的朋友，
+                    <br />
+                    在各自的世界里发光。
+                  </>,
+                  <>
+                    Kindred spirits & indie builders,
+                    <br />
+                    shining in their own corners of the web.
+                  </>
+                )}
               </p>
               <LiquidGlassButton
                 type="button"
@@ -323,7 +334,7 @@ export const FriendsView: React.FC = () => {
                 contentClassName="gap-1.5"
               >
                 <Plus className="h-3.5 w-3.5" />
-                申请友链
+                {pick('申请友链', 'Apply Link')}
               </LiquidGlassButton>
             </div>
             <div className="absolute right-6 top-7 z-10 hidden rounded bg-white/35 px-2 py-1 text-right font-pixel text-[9px] leading-5 tracking-wider text-violet-700/80 backdrop-blur-sm dark:bg-slate-950/25 dark:text-violet-200/80 sm:block">
@@ -358,7 +369,7 @@ export const FriendsView: React.FC = () => {
                 contentClassName="gap-1.5"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
-                重试
+                {pick('重试', 'Retry')}
               </LiquidGlassButton>
             </div>
           </TactileLiquidGlassCard>
@@ -379,7 +390,10 @@ export const FriendsView: React.FC = () => {
                 NO FRIENDS YET
               </div>
               <p className="font-mono text-xs text-slate-500 dark:text-slate-400">
-                这里还很安静，来成为第一个朋友吧。
+                {pick(
+                  '这里还很安静，来成为第一个朋友吧。',
+                  'Quiet here so far — be the first friend to join.'
+                )}
               </p>
               <LiquidGlassButton
                 type="button"
@@ -391,7 +405,7 @@ export const FriendsView: React.FC = () => {
                 contentClassName="gap-1.5"
               >
                 <Plus className="h-3.5 w-3.5" />
-                申请友链
+                {pick('申请友链', 'Apply Link')}
               </LiquidGlassButton>
             </div>
           </TactileLiquidGlassCard>
@@ -407,8 +421,8 @@ export const FriendsView: React.FC = () => {
           <span className="h-2 w-2 bg-violet-400" />
           <span>
             {loading
-              ? '友链 · LOADING'
-              : `友链 · ${friends.length} FRIENDS`}
+              ? pick('友链 · 加载中', 'FRIENDS · LOADING')
+              : pick(`友链 · ${friends.length} 位`, `FRIENDS · ${friends.length}`)}
           </span>
           <span className="h-2 w-2 bg-violet-400" />
         </div>

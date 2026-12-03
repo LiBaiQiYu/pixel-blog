@@ -22,6 +22,7 @@ import {
   submitFriendApplication,
 } from '../lib/friends';
 import { pixelAudio } from '../utils/sound';
+import { useLocale } from '../lib/i18n';
 
 interface FriendApplyModalProps {
   onClose: () => void;
@@ -53,6 +54,7 @@ const PixelArrow: React.FC<{ direction: 'up' | 'down' }> = ({
 export const FriendApplyModal: React.FC<FriendApplyModalProps> = ({
   onClose,
 }) => {
+  const { pick } = useLocale();
   const [name, setName] = useState('');
   const [url, setUrl] = useState('');
   const [description, setDescription] = useState('');
@@ -125,11 +127,11 @@ export const FriendApplyModal: React.FC<FriendApplyModalProps> = ({
       const tag = value.trim();
       if (!tag) continue;
       if (tag.length > MAX_TAG_LENGTH) {
-        nextError = `单个标签最多 ${MAX_TAG_LENGTH} 个字符`;
+        nextError = pick(`单个标签最多 ${MAX_TAG_LENGTH} 个字符`, `Max ${MAX_TAG_LENGTH} chars per tag`);
         continue;
       }
       if (next.length >= MAX_TAGS) {
-        nextError = `最多添加 ${MAX_TAGS} 个标签`;
+        nextError = pick(`最多添加 ${MAX_TAGS} 个标签`, `Up to ${MAX_TAGS} tags allowed`);
         break;
       }
       if (!next.includes(tag) && !removingTags.includes(tag)) {
@@ -207,12 +209,12 @@ export const FriendApplyModal: React.FC<FriendApplyModalProps> = ({
     const nextName = name.trim();
     const nextUrl = url.trim();
     if (!nextName) {
-      setError('请填写友链名称');
+      setError(pick('请填写友链名称', 'Please enter site name'));
       pixelAudio.playCommentError();
       return;
     }
     if (!nextUrl) {
-      setError('请填写友链网址');
+      setError(pick('请填写友链网址', 'Please enter site URL'));
       pixelAudio.playCommentError();
       return;
     }
@@ -222,26 +224,26 @@ export const FriendApplyModal: React.FC<FriendApplyModalProps> = ({
         throw new Error('invalid protocol');
       }
     } catch {
-      setError('请输入以 http:// 或 https:// 开头的完整网址');
+      setError(pick('请输入以 http:// 或 https:// 开头的完整网址', 'Please enter a valid http:// or https:// URL'));
       pixelAudio.playCommentError();
       return;
     }
     if (!validSeed) {
-      setError('种子需要是 1 - 2147483647 的整数');
+      setError(pick('种子需要是 1 - 2147483647 的整数', 'Seed must be an integer between 1 and 2147483647'));
       pixelAudio.playCommentError();
       return;
     }
 
     const pendingTag = tagsInput.trim();
     if (pendingTag.length > MAX_TAG_LENGTH) {
-      setError(`单个标签最多 ${MAX_TAG_LENGTH} 个字符`);
+      setError(pick(`单个标签最多 ${MAX_TAG_LENGTH} 个字符`, `Max ${MAX_TAG_LENGTH} chars per tag`));
       pixelAudio.playCommentError();
       return;
     }
     const finalTags = tags.filter((tag) => !removingTags.includes(tag));
     if (pendingTag && !finalTags.includes(pendingTag)) {
       if (finalTags.length >= MAX_TAGS) {
-        setError(`最多添加 ${MAX_TAGS} 个标签`);
+        setError(pick(`最多添加 ${MAX_TAGS} 个标签`, `Up to ${MAX_TAGS} tags allowed`));
         pixelAudio.playCommentError();
         return;
       }
@@ -262,7 +264,7 @@ export const FriendApplyModal: React.FC<FriendApplyModalProps> = ({
       pixelAudio.playCommentPost();
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : '提交失败，请稍后重试'
+        err instanceof Error ? err.message : pick('提交失败，请稍后重试', 'Submission failed, please try again')
       );
       pixelAudio.playCommentError();
     } finally {
@@ -307,11 +309,13 @@ export const FriendApplyModal: React.FC<FriendApplyModalProps> = ({
                 className="font-pixel text-[10px] tracking-wider text-violet-700 dark:text-violet-200"
               >
                 {submitted
-                  ? 'FRIEND LINK // 已提交'
-                  : 'FRIEND LINK // 申请友链'}
+                  ? pick('友链申请已提交', 'APPLICATION SUBMITTED')
+                  : pick('申请友链', 'APPLY FRIEND LINK')}
               </div>
               <div className="mt-1 font-mono text-[9px] text-slate-500 dark:text-slate-400">
-                {submitted ? '等待站长审核' : '填写信息，生成专属像素头像'}
+                {submitted
+                  ? pick('等待站长审核', 'Pending review')
+                  : pick('填写信息，生成专属像素头像', 'Fill in your site info and pick a pixel avatar seed')}
               </div>
             </div>
           </div>
@@ -321,8 +325,8 @@ export const FriendApplyModal: React.FC<FriendApplyModalProps> = ({
             accent="rose"
             onClick={close}
             className="h-8 w-8 shrink-0 rounded-full text-slate-500 hover:text-rose-500 dark:text-slate-300 dark:hover:text-rose-300"
-            title="关闭申请"
-            aria-label="关闭申请"
+            title={pick('关闭申请', 'Close')}
+            aria-label={pick('关闭申请', 'Close')}
           >
             <X className="h-4 w-4" />
           </LiquidGlassButton>
@@ -331,19 +335,22 @@ export const FriendApplyModal: React.FC<FriendApplyModalProps> = ({
         {submitted ? (
           <div className="flex min-h-[360px] flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
             <div className="h-24 w-24 overflow-hidden rounded-2xl border-2 border-violet-400/50 bg-violet-50 p-1 shadow-[5px_5px_0_0_rgba(124,58,237,0.15)] dark:border-violet-300/30 dark:bg-slate-900">
-              <FriendAvatar seed={seed} title="你的友链头像" />
+              <FriendAvatar seed={seed} title={pick('你的友链头像', 'Your pixel avatar')} />
             </div>
             <div>
               <div className="font-pixel text-sm tracking-wider text-violet-700 dark:text-violet-200">
-                APPLICATION RECEIVED
+                {pick('申请已收到', 'APPLICATION RECEIVED')}
               </div>
               <p className="mt-3 max-w-sm font-mono text-xs leading-6 text-slate-600 dark:text-slate-300">
-                申请已经送达。审核通过后，你的网站会出现在友链列表中。
+                {pick(
+                  '申请已经送达。审核通过后，你的网站会出现在友链列表中。',
+                  'Your application has been received. Once approved, your site will appear in the friends list.'
+                )}
               </p>
             </div>
             <div className="flex items-center gap-2 font-mono text-[10px] text-emerald-600 dark:text-emerald-300">
               <Check className="h-4 w-4" />
-              种子 #{seed}
+              {pick(`种子 #${seed}`, `Seed #${seed}`)}
             </div>
             <LiquidGlassButton
               type="button"
@@ -353,7 +360,7 @@ export const FriendApplyModal: React.FC<FriendApplyModalProps> = ({
               onClick={close}
               className="rounded-full px-5 py-2 font-mono text-[11px] font-semibold text-violet-700 dark:text-violet-200"
             >
-              返回友链
+              {pick('返回友链', 'Back to Friends')}
             </LiquidGlassButton>
           </div>
         ) : (
@@ -368,7 +375,7 @@ export const FriendApplyModal: React.FC<FriendApplyModalProps> = ({
                   <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl border-2 border-violet-400/40 bg-white/70 shadow-[4px_4px_0_0_rgba(124,58,237,0.12)] dark:border-violet-300/25 dark:bg-slate-900">
                     <FriendAvatar
                       seed={validSeed ? seed : 1}
-                      title="像素头像预览"
+                      title={pick('像素头像预览', 'Pixel avatar preview')}
                       className={validSeed ? '' : 'opacity-35'}
                     />
                   </div>
@@ -378,7 +385,7 @@ export const FriendApplyModal: React.FC<FriendApplyModalProps> = ({
                         htmlFor="friend-seed"
                         className="font-mono text-[10px] font-semibold text-violet-700 dark:text-violet-200"
                       >
-                        SEED // 头像种子
+                        {pick('头像种子', 'AVATAR SEED')}
                       </label>
                       <button
                         type="button"
@@ -388,7 +395,7 @@ export const FriendApplyModal: React.FC<FriendApplyModalProps> = ({
                         className="flex items-center gap-1 font-mono text-[10px] text-violet-600 underline-offset-2 hover:underline dark:text-violet-300"
                       >
                         <Sparkles className="h-3 w-3" />
-                        随机换一个
+                        {pick('随机换一个', 'Randomize')}
                       </button>
                     </div>
                     <LiquidGlassInput
@@ -404,8 +411,8 @@ export const FriendApplyModal: React.FC<FriendApplyModalProps> = ({
                       }}
                       className="rounded-xl"
                       inputClassName="pixel-number-input py-2 text-base sm:text-xs"
-                      placeholder="例如 20261029"
-                      aria-label="头像种子"
+                      placeholder={pick('例如 20261029', 'e.g. 20261029')}
+                      aria-label={pick('头像种子', 'Avatar seed')}
                       rightSlot={
                         <div className="flex w-7 flex-col border-l border-slate-300/60 pl-1 dark:border-white/15">
                           <button
@@ -414,8 +421,8 @@ export const FriendApplyModal: React.FC<FriendApplyModalProps> = ({
                             disabled={validSeed && seed >= MAX_SEED}
                             onClick={() => stepSeed(1)}
                             className="friend-seed-step flex h-3.5 items-center justify-center text-violet-700 disabled:cursor-not-allowed disabled:opacity-35 dark:text-violet-300"
-                            aria-label="种子增加"
-                            title="增加种子"
+                            aria-label={pick('种子增加', 'Increment seed')}
+                            title={pick('增加种子', 'Increment seed')}
                           >
                             <PixelArrow direction="up" />
                           </button>
@@ -425,8 +432,8 @@ export const FriendApplyModal: React.FC<FriendApplyModalProps> = ({
                             disabled={validSeed && seed <= 1}
                             onClick={() => stepSeed(-1)}
                             className="friend-seed-step flex h-3.5 items-center justify-center text-violet-700 disabled:cursor-not-allowed disabled:opacity-35 dark:text-violet-300"
-                            aria-label="种子减少"
-                            title="减少种子"
+                            aria-label={pick('种子减少', 'Decrement seed')}
+                            title={pick('减少种子', 'Decrement seed')}
                           >
                             <PixelArrow direction="down" />
                           </button>
@@ -434,7 +441,10 @@ export const FriendApplyModal: React.FC<FriendApplyModalProps> = ({
                       }
                     />
                     <p className="font-mono text-[9px] leading-4 text-slate-500 dark:text-slate-400">
-                      种子只决定头像样式，不公开你的其他信息。
+                      {pick(
+                        '种子只决定头像样式，不公开你的其他信息。',
+                        'Seed only determines the pixel avatar style.'
+                      )}
                     </p>
                   </div>
                 </div>
@@ -445,7 +455,7 @@ export const FriendApplyModal: React.FC<FriendApplyModalProps> = ({
                       htmlFor="friend-name"
                       className="mb-1.5 block font-mono text-[10px] font-semibold text-slate-600 dark:text-slate-300"
                     >
-                      友链名称
+                      {pick('友链名称', 'Site Name')}
                     </label>
                     <LiquidGlassInput
                       inputRef={nameRef}
@@ -460,7 +470,7 @@ export const FriendApplyModal: React.FC<FriendApplyModalProps> = ({
                       }}
                       className="rounded-xl"
                       inputClassName="py-2 text-base sm:text-xs"
-                      placeholder="你的网站名称"
+                      placeholder={pick('你的网站名称', 'Your website name')}
                     />
                   </div>
                   <div>
@@ -468,7 +478,7 @@ export const FriendApplyModal: React.FC<FriendApplyModalProps> = ({
                       htmlFor="friend-url"
                       className="mb-1.5 block font-mono text-[10px] font-semibold text-slate-600 dark:text-slate-300"
                     >
-                      友链网址
+                      {pick('友链网址', 'Site URL')}
                     </label>
                     <LiquidGlassInput
                       id="friend-url"
@@ -492,7 +502,10 @@ export const FriendApplyModal: React.FC<FriendApplyModalProps> = ({
                     htmlFor="friend-description"
                     className="mb-1.5 block font-mono text-[10px] font-semibold text-slate-600 dark:text-slate-300"
                   >
-                    一句话介绍 <span className="font-normal text-slate-400">(可选)</span>
+                    {pick('一句话介绍', 'Tagline')}{' '}
+                    <span className="font-normal text-slate-400">
+                      {pick('(可选)', '(optional)')}
+                    </span>
                   </label>
                   <LiquidGlassTextarea
                     id="friend-description"
@@ -505,7 +518,7 @@ export const FriendApplyModal: React.FC<FriendApplyModalProps> = ({
                       setError(null);
                     }}
                     textareaClassName="resize-none text-base sm:text-xs"
-                    placeholder="你的网站主要分享什么？"
+                    placeholder={pick('你的网站主要分享什么？', 'What is your site about?')}
                   />
                   <div className="mt-1 text-right font-mono text-[9px] text-slate-400">
                     {description.length}/240
@@ -518,7 +531,10 @@ export const FriendApplyModal: React.FC<FriendApplyModalProps> = ({
                       htmlFor="friend-tags"
                       className="block font-mono text-[10px] font-semibold text-slate-600 dark:text-slate-300"
                     >
-                      标签 <span className="font-normal text-slate-400">(可选)</span>
+                      {pick('标签', 'Tags')}{' '}
+                      <span className="font-normal text-slate-400">
+                        {pick('(可选)', '(optional)')}
+                      </span>
                     </label>
                     <span className="font-mono text-[9px] text-slate-400">
                       {tags.length}/{MAX_TAGS}
@@ -551,8 +567,8 @@ export const FriendApplyModal: React.FC<FriendApplyModalProps> = ({
                                 data-custom-sound
                                 onClick={() => removeTag(tag)}
                                 className="friend-tag-close -mr-1 ml-0.5 flex h-4 w-4 items-center justify-center border border-violet-400/50 bg-white/50 text-violet-600 dark:border-violet-300/30 dark:bg-slate-950/40 dark:text-violet-300"
-                                aria-label={`移除标签 ${tag}`}
-                                title={`移除标签 ${tag}`}
+                                aria-label={pick(`移除标签 ${tag}`, `Remove tag ${tag}`)}
+                                title={pick(`移除标签 ${tag}`, `Remove tag ${tag}`)}
                               >
                                 <X className="h-2.5 w-2.5" />
                               </button>
@@ -572,7 +588,7 @@ export const FriendApplyModal: React.FC<FriendApplyModalProps> = ({
                       onKeyDown={handleTagsKeyDown}
                       className="rounded-xl"
                       inputClassName="py-2 text-base sm:text-xs"
-                      placeholder="输入生活，按逗号生成标签"
+                      placeholder={pick('输入生活，按逗号生成标签', 'Type a tag and press comma or Enter')}
                       aria-describedby="friend-tags-help"
                     />
                   </div>
@@ -580,7 +596,10 @@ export const FriendApplyModal: React.FC<FriendApplyModalProps> = ({
                     id="friend-tags-help"
                     className="mt-1.5 font-mono text-[9px] leading-4 text-slate-500 dark:text-slate-400"
                   >
-                    输入后按逗号或回车生成标签，退格可移除最后一个。
+                    {pick(
+                      '输入后按逗号或回车生成标签，退格可移除最后一个。',
+                      'Press comma or Enter to add a tag, Backspace to remove the last one.'
+                    )}
                   </p>
                 </div>
 
@@ -611,7 +630,9 @@ export const FriendApplyModal: React.FC<FriendApplyModalProps> = ({
                 ) : (
                   <Send className="h-4 w-4" />
                 )}
-                {submitting ? '正在提交…' : '提交友链申请'}
+                {submitting
+                  ? pick('正在提交…', 'Submitting...')
+                  : pick('提交友链申请', 'Submit Application')}
               </LiquidGlassButton>
             </div>
           </>

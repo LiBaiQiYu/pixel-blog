@@ -39,6 +39,7 @@ import { PhotoInfoPanel } from './PhotoInfoPanel';
 import { LiquidGlassBar, LiquidGlassButton } from './LiquidGlassControls';
 import { TactileLiquidGlassCard } from './TactileLiquidGlassCard';
 import { pixelAudio } from '../utils/sound';
+import { localizePhoto, useLocale } from '../lib/i18n';
 
 interface PhotoSwiperDetailProps {
   photo: GalleryPhoto;
@@ -55,6 +56,7 @@ export const PhotoSwiperDetail: React.FC<PhotoSwiperDetailProps> = ({
   onClose,
   onActiveChange,
 }) => {
+  const { locale, pick } = useLocale();
   const initialIndex = Math.max(
     0,
     photos.findIndex((item) => item.id === photo.id)
@@ -428,8 +430,8 @@ export const PhotoSwiperDetail: React.FC<PhotoSwiperDetailProps> = ({
               accent="rose"
               onClick={closeViewer}
               className="h-9 w-9 shrink-0 rounded-full text-slate-700 hover:text-rose-500 dark:text-slate-200 dark:hover:text-rose-300"
-              title="关闭 (Esc)"
-              aria-label="关闭 (Esc)"
+              title={pick('关闭 (Esc)', 'Close (Esc)')}
+              aria-label={pick('关闭 (Esc)', 'Close (Esc)')}
             >
               <X className="h-4 w-4" />
             </LiquidGlassButton>
@@ -438,17 +440,17 @@ export const PhotoSwiperDetail: React.FC<PhotoSwiperDetailProps> = ({
             </span>
             <span
               className="inline-flex items-center gap-1 px-1.5 py-0.5 font-mono text-[11px] text-slate-500 dark:text-slate-300"
-              title="查看次数"
+              title={pick('查看次数', 'Views')}
             >
               <Eye className="h-3.5 w-3.5 text-sky-500 dark:text-cyan-300" />
               <span className="tabular-nums">
                 {photoViews === null
                   ? '--'
-                  : photoViews.toLocaleString('zh-CN')}
+                  : photoViews.toLocaleString(locale === 'en' ? 'en-US' : 'zh-CN')}
               </span>
             </span>
             <span className="hidden truncate font-mono text-xs font-medium text-slate-700 dark:text-slate-200 md:block">
-              {activePhoto.title}
+              {localizePhoto(activePhoto, locale).title}
             </span>
           </div>
 
@@ -459,8 +461,8 @@ export const PhotoSwiperDetail: React.FC<PhotoSwiperDetailProps> = ({
               onClick={() => zoomBy(-0.25)}
               disabled={!zoomReady}
               className="hidden h-9 w-9 rounded-full text-slate-700 disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-200 sm:inline-flex"
-              title="缩小 (-)"
-              aria-label="缩小"
+              title={pick('缩小 (-)', 'Zoom Out (-)')}
+              aria-label={pick('缩小', 'Zoom out')}
             >
               <Minus className="h-4 w-4" />
             </LiquidGlassButton>
@@ -470,7 +472,7 @@ export const PhotoSwiperDetail: React.FC<PhotoSwiperDetailProps> = ({
               onClick={resetZoom}
               className="h-9 min-w-[4.5rem] rounded-full px-3.5 font-mono text-xs font-semibold text-slate-700 dark:text-slate-200"
               contentClassName="gap-1.5"
-              title="重置缩放 (双击)"
+              title={pick('重置缩放 (双击)', 'Reset Zoom (double-click)')}
             >
               <Maximize className="h-3.5 w-3.5" />
               {Math.round(zoomScale * 100)}%
@@ -481,8 +483,8 @@ export const PhotoSwiperDetail: React.FC<PhotoSwiperDetailProps> = ({
               onClick={() => zoomBy(0.25)}
               disabled={!zoomReady}
               className="hidden h-9 w-9 rounded-full text-slate-700 disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-200 sm:inline-flex"
-              title="放大 (+)"
-              aria-label="放大"
+              title={pick('放大 (+)', 'Zoom In (+)')}
+              aria-label={pick('放大', 'Zoom in')}
             >
               <Plus className="h-4 w-4" />
             </LiquidGlassButton>
@@ -509,17 +511,17 @@ export const PhotoSwiperDetail: React.FC<PhotoSwiperDetailProps> = ({
               contentClassName="gap-1.5"
               title={
                 shareFeedback === 'copied'
-                  ? '图片链接已复制'
+                  ? pick('图片链接已复制', 'Photo link copied')
                   : shareFeedback === 'failed'
-                    ? '复制失败，请手动复制地址栏'
-                    : '分享图片'
+                    ? pick('复制失败，请手动复制地址栏', 'Copy failed, please copy URL manually')
+                    : pick('分享图片', 'Share photo')
               }
               aria-label={
                 shareFeedback === 'copied'
-                  ? '图片链接已复制'
+                  ? pick('图片链接已复制', 'Photo link copied')
                   : shareFeedback === 'failed'
-                    ? '复制失败'
-                    : '分享图片'
+                    ? pick('复制失败', 'Copy failed')
+                    : pick('分享图片', 'Share photo')
               }
             >
               {shareFeedback === 'copied' ? (
@@ -535,16 +537,16 @@ export const PhotoSwiperDetail: React.FC<PhotoSwiperDetailProps> = ({
                 }`}
               >
                 {shareFeedback === 'copied'
-                  ? '已复制'
+                  ? pick('已复制', 'Copied')
                   : shareFeedback === 'failed'
-                    ? '复制失败'
+                    ? pick('复制失败', 'Failed')
                     : ''}
               </span>
               <span className="sr-only" role="status" aria-live="polite">
                 {shareFeedback === 'copied'
-                  ? '图片链接已复制'
+                  ? pick('图片链接已复制', 'Photo link copied')
                   : shareFeedback === 'failed'
-                    ? '复制失败'
+                    ? pick('复制失败', 'Copy failed')
                     : ''}
               </span>
             </LiquidGlassButton>
@@ -559,8 +561,8 @@ export const PhotoSwiperDetail: React.FC<PhotoSwiperDetailProps> = ({
                   ? 'text-sky-600 dark:text-cyan-300'
                   : 'text-slate-600 dark:text-slate-300'
               }`}
-              title="照片信息"
-              aria-label="照片信息"
+              title={pick('照片信息', 'Photo info')}
+              aria-label={pick('照片信息', 'Photo info')}
             >
               <Info className="h-4 w-4" />
             </LiquidGlassButton>
@@ -701,12 +703,12 @@ export const PhotoSwiperDetail: React.FC<PhotoSwiperDetailProps> = ({
                       : 'opacity-90 hover:opacity-100 focus-visible:opacity-100'
                   }`}
                   contentClassName="gap-1.5"
-                  title="查看评价"
-                  aria-label="查看评价"
+                  title={pick('查看评价', 'View reviews')}
+                  aria-label={pick('查看评价', 'View reviews')}
                   tabIndex={zoomScale > 1.01 ? -1 : undefined}
                 >
                   <MessageSquare className="h-4 w-4" />
-                  <span className="hidden sm:inline">评价</span>
+                  <span className="hidden sm:inline">{pick('评价', 'Reviews')}</span>
                   {photoCommentCount > 0 && (
                     <span className="ml-0.5 rounded-full bg-sky-500 px-1.5 py-0.5 font-mono text-[9px] leading-none text-white dark:bg-cyan-400 dark:text-slate-950">
                       {photoCommentCount > 99 ? '99+' : photoCommentCount}
@@ -738,13 +740,13 @@ export const PhotoSwiperDetail: React.FC<PhotoSwiperDetailProps> = ({
                       : 'opacity-90 hover:opacity-100 focus-visible:opacity-100'
                   }`}
                   contentClassName="gap-1.5"
-                  title="选择表态"
-                  aria-label="选择表态"
+                  title={pick('选择表态', 'React')}
+                  aria-label={pick('选择表态', 'React')}
                   aria-expanded={reactionsOpen}
                   tabIndex={zoomScale > 1.01 ? -1 : undefined}
                 >
                   <Smile className="h-4 w-4" />
-                  <span className="hidden sm:inline">表态</span>
+                  <span className="hidden sm:inline">{pick('表态', 'React')}</span>
                 </LiquidGlassButton>
               </div>
             </div>
@@ -762,7 +764,7 @@ export const PhotoSwiperDetail: React.FC<PhotoSwiperDetailProps> = ({
             />
             <aside
               role="dialog"
-              aria-label="照片信息"
+              aria-label={pick('照片信息', 'Photo info')}
               className={`absolute inset-y-3 right-4 z-40 flex w-[388px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border backdrop-blur-2xl shadow-xl ${
                 infoClosing ? 'photo-info-exit' : 'photo-info-enter'
               } ${
@@ -773,15 +775,15 @@ export const PhotoSwiperDetail: React.FC<PhotoSwiperDetailProps> = ({
             >
               <div className="flex shrink-0 items-center justify-between border-b border-slate-200/70 px-5 py-3 dark:border-white/10">
                 <span className="font-pixel text-[10px] text-sky-600 dark:text-cyan-300">
-                  PHOTO INFO // 照片信息
+                  {pick('照片信息', 'PHOTO INFO')}
                 </span>
                 <LiquidGlassButton
                   type="button"
                   accent="rose"
                   onClick={toggleInfo}
                   className="h-8 w-8 rounded-full text-slate-600 hover:text-rose-500 dark:text-slate-300 dark:hover:text-rose-300"
-                  title="关闭照片信息 (Esc)"
-                  aria-label="关闭照片信息"
+                  title={pick('关闭照片信息 (Esc)', 'Close photo info (Esc)')}
+                  aria-label={pick('关闭照片信息', 'Close photo info')}
                 >
                   <X className="h-4 w-4" />
                 </LiquidGlassButton>
@@ -797,7 +799,7 @@ export const PhotoSwiperDetail: React.FC<PhotoSwiperDetailProps> = ({
       {infoOpen && !isDesktop && (
         <div
           role="dialog"
-          aria-label="照片信息"
+          aria-label={pick('照片信息', 'Photo info')}
           className={`absolute inset-x-3 bottom-3 top-[4.75rem] z-20 flex flex-col overflow-hidden rounded-2xl border backdrop-blur-2xl shadow-xl ${
             infoClosing ? 'photo-info-exit' : 'photo-info-enter'
           } ${
@@ -808,15 +810,15 @@ export const PhotoSwiperDetail: React.FC<PhotoSwiperDetailProps> = ({
         >
           <div className="flex shrink-0 items-center justify-between border-b border-slate-200/70 px-4 py-3 dark:border-white/10">
             <span className="font-pixel text-[10px] text-sky-600 dark:text-cyan-300">
-              PHOTO INFO // 照片信息
+              {pick('照片信息', 'PHOTO INFO')}
             </span>
             <LiquidGlassButton
               type="button"
               accent="rose"
               onClick={toggleInfo}
               className="h-8 w-8 rounded-full text-slate-600 hover:text-rose-500 dark:text-slate-300 dark:hover:text-rose-300"
-              title="关闭照片信息"
-              aria-label="关闭照片信息"
+              title={pick('关闭照片信息', 'Close photo info')}
+              aria-label={pick('关闭照片信息', 'Close photo info')}
             >
               <X className="h-4 w-4" />
             </LiquidGlassButton>

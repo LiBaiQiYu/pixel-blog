@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { ROUTE_TRANSITION_EVENT } from '../lib/route-transition';
+import { readInitialLocale } from '../lib/i18n';
 
 const MIN_VISIBLE_MS = 320;
 const MAX_VISIBLE_MS = 8000;
@@ -11,6 +12,7 @@ export const RouteTransition: React.FC = () => {
   const pathname = usePathname();
   const [active, setActive] = useState(false);
   const [label, setLabel] = useState('正在加载');
+  const [isEn, setIsEn] = useState(false);
   const activeRef = useRef(false);
   const startedAtRef = useRef(0);
   const maxTimerRef = useRef<number | null>(null);
@@ -18,9 +20,21 @@ export const RouteTransition: React.FC = () => {
   useEffect(() => {
     const handleStart = (event: Event) => {
       const detail = (event as CustomEvent<{ label?: string }>).detail;
+      const en =
+        document.documentElement.dataset.locale === 'en' ||
+        (document.documentElement.dataset.locale !== 'zh' &&
+          readInitialLocale() === 'en');
+      setIsEn(en);
       activeRef.current = true;
       startedAtRef.current = performance.now();
-      setLabel(detail?.label ?? '正在加载');
+      const rawLabel = detail?.label;
+      if (en && rawLabel === '正在打开文章') {
+        setLabel('Opening Article');
+      } else if (en && rawLabel === '正在返回首页') {
+        setLabel('Returning Home');
+      } else {
+        setLabel(rawLabel ?? (en ? 'Loading' : '正在加载'));
+      }
       setActive(true);
 
       if (maxTimerRef.current) window.clearTimeout(maxTimerRef.current);
@@ -72,7 +86,7 @@ export const RouteTransition: React.FC = () => {
           {label}
         </div>
         <div className="mt-1.5 font-mono text-[10px] text-slate-500 dark:text-slate-400">
-          LOADING / 请稍候
+          {isEn ? 'LOADING · Please wait' : '加载中 · 请稍候'}
         </div>
         <span className="relative mt-4 block h-1 overflow-hidden bg-slate-300/60 dark:bg-slate-800">
           <span className="route-loading-scan absolute inset-y-0 w-1/2 bg-sky-500 dark:bg-cyan-300" />

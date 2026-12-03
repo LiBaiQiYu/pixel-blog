@@ -10,6 +10,7 @@ import {
   matchModeLabel,
   type DotaSummary,
 } from '../lib/dota';
+import { useLocale } from '../lib/i18n';
 
 const CARD_MATCH_COUNT = 5;
 
@@ -34,6 +35,7 @@ const useDotaSummary = (): DotaSummary | null => {
 };
 
 export const DotaMatchCard: React.FC = () => {
+  const { locale, pick } = useLocale();
   const summary = useDotaSummary();
   const cardRef = useRef<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(false);
@@ -61,7 +63,7 @@ export const DotaMatchCard: React.FC = () => {
         ref={cardRef}
         role="button"
         tabIndex={0}
-        aria-label="查看 Dota 2 战绩"
+        aria-label={pick('查看 Dota 2 战绩', 'View Dota 2 match history')}
         onClick={openModal}
         onKeyDown={(event) => {
           if (event.key === 'Enter' || event.key === ' ') {
@@ -90,15 +92,18 @@ export const DotaMatchCard: React.FC = () => {
               </span>
               <div>
                 <div className="flex items-center gap-2 font-mono text-[9px] tracking-wider text-rose-600 dark:text-rose-300">
-                  DOTA 2 // 最近战绩
+                  {pick('DOTA 2 最近战绩', 'DOTA 2 RECENT MATCHES')}
                   {overall && (
                     <span className="rounded bg-rose-500/10 px-1 py-0.5 text-[8px] leading-none dark:bg-rose-400/10">
-                      {overall.matches.toLocaleString('en-US')} 场
+                      {pick(
+                        `${overall.matches.toLocaleString('en-US')} 场`,
+                        `${overall.matches.toLocaleString('en-US')} matches`
+                      )}
                     </span>
                   )}
                 </div>
                 <h2 className="mt-0.5 text-sm font-bold text-slate-900 dark:text-white">
-                  最近打得怎么样
+                  {pick('最近打得怎么样', 'Recent Performance')}
                 </h2>
               </div>
             </div>
@@ -129,27 +134,35 @@ export const DotaMatchCard: React.FC = () => {
           {overall && (
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <StatTile
-                label="总场次"
+                label={pick('总场次', 'MATCHES')}
                 value={overall.matches.toLocaleString('en-US')}
-                hint={`${overall.wins} 胜 / ${overall.losses} 负`}
+                hint={pick(
+                  `${overall.wins} 胜 / ${overall.losses} 负`,
+                  `${overall.wins}W / ${overall.losses}L`
+                )}
               />
               <StatTile
-                label="胜率"
+                label={pick('胜率', 'WIN RATE')}
                 value={`${overall.winRate.toFixed(1)}%`}
                 hint={
-                  recent ? `近 20 场 ${recent.wins} 胜 ${recent.losses} 负` : '—'
+                  recent
+                    ? pick(
+                        `近 20 场 ${recent.wins} 胜 ${recent.losses} 负`,
+                        `Last 20: ${recent.wins}W ${recent.losses}L`
+                      )
+                    : '—'
                 }
                 tone={overall.winRate >= 50 ? 'emerald' : 'rose'}
               />
               <StatTile
-                label="场均 KDA"
+                label={pick('场均 KDA', 'AVG KDA')}
                 value={overall.kda.toFixed(2)}
                 hint={`${overall.kills.toFixed(1)} / ${overall.deaths.toFixed(
                   1
                 )} / ${overall.assists.toFixed(1)}`}
               />
               <StatTile
-                label="场均 GPM"
+                label={pick('场均 GPM', 'AVG GPM')}
                 value={String(Math.round(overall.gpm))}
                 hint={`XPM ${Math.round(overall.xpm)}`}
               />
@@ -159,8 +172,8 @@ export const DotaMatchCard: React.FC = () => {
           {recent && (
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2 font-mono text-[9px] tracking-wider text-slate-400 dark:text-slate-500">
-                <span>RECENT FORM</span>
-                <span>最老 → 最新</span>
+                <span>{pick('近期走势', 'RECENT FORM')}</span>
+                <span>{pick('最老 → 最新', 'Oldest → Latest')}</span>
               </div>
               <div className="flex flex-wrap gap-1">
                 {recent.form.map((result, index) => (
@@ -200,13 +213,13 @@ export const DotaMatchCard: React.FC = () => {
                           : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
                       }`}
                     >
-                      {match.win ? '胜' : '负'}
+                      {match.win ? pick('胜', 'W') : pick('负', 'L')}
                     </span>
                     <span className="min-w-0 flex-1 truncate text-[11px] text-slate-700 dark:text-slate-200">
                       {match.heroName}
                     </span>
                     <span className="shrink-0 font-mono text-[9px] text-slate-400 dark:text-slate-500">
-                      {matchModeLabel(match.lobbyType, match.gameMode)}
+                      {matchModeLabel(match.lobbyType, match.gameMode, locale)}
                     </span>
                     <span className="shrink-0 font-mono text-[10px] text-slate-600 dark:text-slate-300">
                       {match.kills}/{match.deaths}/{match.assists}
@@ -219,9 +232,9 @@ export const DotaMatchCard: React.FC = () => {
               </div>
 
               <div className="flex items-center justify-between gap-2 pt-0.5 font-mono text-[9px] text-slate-400 dark:text-slate-500">
-                <span>最近 {matches.length} 场</span>
+                <span>{pick(`最近 ${matches.length} 场`, `Last ${matches.length} matches`)}</span>
                 <span className="inline-flex items-center gap-1 text-rose-600 dark:text-rose-300">
-                  点击查看近 20 场
+                  {pick('点击查看近 20 场', 'View last 20 matches')}
                   <ArrowRight className="h-3 w-3" />
                 </span>
               </div>

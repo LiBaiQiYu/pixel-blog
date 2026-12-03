@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { LiquidGlassButton } from './LiquidGlassControls';
+import { useLocale } from '../lib/i18n';
 import { getSharedLiquidGlass } from '../lib/liquid-glass/shared-renderer';
 
 interface FlyingBackButtonProps {
@@ -24,6 +25,7 @@ export const FlyingBackButton: React.FC<FlyingBackButtonProps> = ({
   dockRef,
   onClick,
 }) => {
+  const { pick } = useLocale();
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const [ready, setReady] = useState(false);
   const rafRef = useRef(0);
@@ -128,7 +130,7 @@ export const FlyingBackButton: React.FC<FlyingBackButtonProps> = ({
         accent="sky"
         refractPage
         onClick={onClick}
-        title="返回文章列表"
+        title={pick('返回文章列表', 'Back to Posts')}
         className={`h-9 sm:h-10 px-3 sm:px-4 rounded-full text-xs sm:text-[13px] font-mono font-semibold ${
           docked
             ? 'text-slate-800 dark:text-slate-100 [text-shadow:0_1px_6px_rgba(255,255,255,0.7)] dark:[text-shadow:0_1px_8px_rgba(2,6,23,0.75)]'
@@ -137,7 +139,9 @@ export const FlyingBackButton: React.FC<FlyingBackButtonProps> = ({
         contentClassName="gap-1.5 whitespace-nowrap"
       >
         <ArrowLeft className="w-4 h-4 text-sky-500 dark:text-cyan-300 shrink-0" />
-        <span className={docked ? 'hidden sm:inline' : ''}>返回列表</span>
+        <span className={docked ? 'hidden sm:inline' : ''}>
+          {pick('返回列表', 'Back')}
+        </span>
       </LiquidGlassButton>
     </div>
   );

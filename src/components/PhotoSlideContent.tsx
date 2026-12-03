@@ -5,6 +5,7 @@ import { Loader2, RotateCcw } from 'lucide-react';
 import type { GalleryPhoto } from '../types/gallery';
 import { useLiveVideo } from '../hooks/useLiveVideo';
 import { LiveProgressRing } from './LiveProgressRing';
+import { useLocale } from '../lib/i18n';
 import {
   convertHeicToJpeg,
   isHeicBlob,
@@ -46,6 +47,7 @@ export const PhotoSlideContent: React.FC<PhotoSlideContentProps> = ({
   controlsVisible = true,
   onReadyChange,
 }) => {
+  const { pick } = useLocale();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [bitmap, setBitmap] = useState<ImageBitmap | null>(null);
   const [canvasReady, setCanvasReady] = useState(false);
@@ -523,16 +525,16 @@ export const PhotoSlideContent: React.FC<PhotoSlideContentProps> = ({
               </span>
               <span>
                 {hudMode === 'complete'
-                  ? '加载完成'
+                  ? pick('加载完成', 'Loaded')
                   : imageError
-                    ? '原图加载失败，显示预览图'
+                    ? pick('原图加载失败，显示预览图', 'Original failed, showing preview')
                     : isConverting
-                      ? 'HEIC 转换中'
+                      ? pick('HEIC 转换中', 'Converting HEIC')
                       : isDecoding
-                        ? '解码中'
+                        ? pick('解码中', 'Decoding')
                         : loadState.total > 0
-                          ? '下载中'
-                          : '等待响应'}
+                          ? pick('下载中', 'Downloading')
+                          : pick('等待响应', 'Waiting')}
               </span>
             </div>
           </div>
@@ -546,14 +548,13 @@ export const PhotoSlideContent: React.FC<PhotoSlideContentProps> = ({
             data-custom-sound
             onClick={() => setRetryToken((token) => token + 1)}
             className="retry-original-button pointer-events-auto flex items-center gap-2 px-3 py-2"
-            title="重新加载原图"
-            aria-label="重新加载原图"
+            title={pick('重新加载原图', 'Reload original image')}
+            aria-label={pick('重新加载原图', 'Reload original image')}
           >
             <RotateCcw className="retry-original-icon h-3.5 w-3.5" />
-            <span className="font-pixel text-[8px] tracking-[0.12em]">
-              RETRY
+            <span className="font-mono text-[10px]">
+              {pick('重试原图', 'RETRY ORIGINAL')}
             </span>
-            <span className="font-mono text-[10px]">重试原图</span>
           </button>
         </div>
       )}
@@ -591,8 +592,16 @@ export const PhotoSlideContent: React.FC<PhotoSlideContentProps> = ({
                 event.stopPropagation();
               }}
               className="live-hold-button"
-              title={livePlaying ? '停止实况播放' : '播放实况照片'}
-              aria-label={livePlaying ? '停止实况播放' : '播放实况照片'}
+              title={
+                livePlaying
+                  ? pick('停止实况播放', 'Stop Live Photo')
+                  : pick('播放实况照片', 'Play Live Photo')
+              }
+              aria-label={
+                livePlaying
+                  ? pick('停止实况播放', 'Stop Live Photo')
+                  : pick('播放实况照片', 'Play Live Photo')
+              }
               aria-pressed={livePlaying}
               tabIndex={controlsVisible ? undefined : -1}
             >

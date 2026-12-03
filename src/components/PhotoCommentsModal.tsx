@@ -19,6 +19,7 @@ import {
   LiquidGlassInput,
   LiquidGlassTextarea,
 } from './LiquidGlassControls';
+import { useLocale } from '../lib/i18n';
 
 interface PhotoCommentsModalProps {
   photoId: string;
@@ -50,6 +51,7 @@ export const PhotoCommentsModal: React.FC<PhotoCommentsModalProps> = ({
   onClose,
   onTotalChange,
 }) => {
+  const { pick } = useLocale();
   const [comments, setComments] = useState<PhotoComment[]>([]);
   const [total, setTotal] = useState(initialTotal);
   const [nickname, setNickname] = useState(() => {
@@ -97,7 +99,7 @@ export const PhotoCommentsModal: React.FC<PhotoCommentsModalProps> = ({
         onTotalChange(result.total);
       })
       .catch(() => {
-        if (!controller.signal.aborted) setError('评价加载失败');
+        if (!controller.signal.aborted) setError(pick('评价加载失败', 'Failed to load reviews'));
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -124,12 +126,12 @@ export const PhotoCommentsModal: React.FC<PhotoCommentsModalProps> = ({
     const nextNickname = nickname.trim();
     const nextContent = content.trim();
     if (!nextNickname) {
-      setFormError('请填写昵称');
+      setFormError(pick('请填写昵称', 'Please enter a nickname'));
       pixelAudio.playCommentError();
       return;
     }
     if (!nextContent) {
-      setFormError('请填写评价内容');
+      setFormError(pick('请填写评价内容', 'Please enter your review'));
       pixelAudio.playCommentError();
       return;
     }
@@ -154,7 +156,7 @@ export const PhotoCommentsModal: React.FC<PhotoCommentsModalProps> = ({
       pixelAudio.playCommentPost();
       contentRef.current?.focus();
     } catch {
-      setFormError('评价提交失败，请重试');
+      setFormError(pick('评价提交失败，请重试', 'Failed to submit review, please retry'));
       pixelAudio.playCommentError();
     } finally {
       setSubmitting(false);
@@ -188,10 +190,10 @@ export const PhotoCommentsModal: React.FC<PhotoCommentsModalProps> = ({
                 id="photo-comments-title"
                 className="font-pixel text-[10px] tracking-wider text-sky-700 dark:text-cyan-200"
               >
-                PHOTO REVIEW // 评价
+                {pick('照片评价', 'PHOTO REVIEWS')}
               </div>
               <div className="mt-1 font-mono text-[9px] text-slate-500 dark:text-slate-400">
-                {total} 条评价 · {photoId}
+                {pick(`${total} 条评价`, `${total} reviews`)} · {photoId}
               </div>
             </div>
           </div>
@@ -200,8 +202,8 @@ export const PhotoCommentsModal: React.FC<PhotoCommentsModalProps> = ({
             data-custom-sound
             onClick={close}
             className="pixel-icon-button text-slate-500 hover:text-rose-500 dark:text-slate-400"
-            title="关闭评价"
-            aria-label="关闭评价"
+            title={pick('关闭评价', 'Close reviews')}
+            aria-label={pick('关闭评价', 'Close reviews')}
           >
             <X className="h-4 w-4" />
           </button>
@@ -211,7 +213,7 @@ export const PhotoCommentsModal: React.FC<PhotoCommentsModalProps> = ({
           {loading ? (
             <div className="flex h-28 items-center justify-center gap-2 font-mono text-xs text-slate-500 dark:text-slate-400">
               <Loader2 className="h-4 w-4 animate-spin" />
-              读取评价…
+              {pick('读取评价…', 'Loading reviews...')}
             </div>
           ) : error ? (
             <div className="flex h-28 flex-col items-center justify-center gap-2 font-mono text-xs text-rose-600 dark:text-rose-300">
@@ -221,13 +223,13 @@ export const PhotoCommentsModal: React.FC<PhotoCommentsModalProps> = ({
                 onClick={() => setRetryToken((token) => token + 1)}
                 className="border-2 border-rose-400/40 px-2 py-1 transition-colors hover:bg-rose-500/10"
               >
-                重试
+                {pick('重试', 'Retry')}
               </button>
             </div>
           ) : comments.length === 0 ? (
             <div className="flex h-28 flex-col items-center justify-center gap-2 font-mono text-xs text-slate-500 dark:text-slate-400">
               <MessageSquare className="h-5 w-5 opacity-60" />
-              还没有评价，来写第一条
+              {pick('还没有评价，来写第一条', 'No reviews yet — be the first!')}
             </div>
           ) : (
             comments.map((comment) => (
@@ -257,7 +259,7 @@ export const PhotoCommentsModal: React.FC<PhotoCommentsModalProps> = ({
         >
           <div className="flex items-center justify-between gap-3">
             <span className="font-pixel text-[8px] tracking-wider text-sky-600 dark:text-cyan-300">
-              WRITE REVIEW
+              {pick('发表评价', 'WRITE REVIEW')}
             </span>
             <span className="font-mono text-[9px] text-slate-500 dark:text-slate-400">
               {content.length}/{MAX_CONTENT}
@@ -272,10 +274,10 @@ export const PhotoCommentsModal: React.FC<PhotoCommentsModalProps> = ({
               setFormError(null);
             }}
             maxLength={MAX_NICKNAME}
-            placeholder="昵称"
+            placeholder={pick('昵称', 'Nickname')}
             className="rounded-xl"
             inputClassName="py-2 text-base sm:text-xs"
-            aria-label="昵称"
+            aria-label={pick('昵称', 'Nickname')}
           />
           <LiquidGlassTextarea
             textareaRef={contentRef}
@@ -287,9 +289,9 @@ export const PhotoCommentsModal: React.FC<PhotoCommentsModalProps> = ({
             }}
             maxLength={MAX_CONTENT}
             rows={3}
-            placeholder="写下你对这张照片的评价…"
+            placeholder={pick('写下你对这张照片的评价…', 'Write your thoughts on this photo...')}
             textareaClassName="resize-none text-base sm:text-xs"
-            aria-label="评价内容"
+            aria-label={pick('评价内容', 'Review content')}
           />
           {formError && (
             <div className="font-mono text-[10px] text-rose-600 dark:text-rose-300">
@@ -298,7 +300,7 @@ export const PhotoCommentsModal: React.FC<PhotoCommentsModalProps> = ({
           )}
           <div className="flex items-center justify-between gap-3">
             <span className="font-mono text-[9px] text-slate-500 dark:text-slate-400">
-              昵称 + 内容
+              {pick('昵称 + 内容', 'Nickname + Message')}
             </span>
             <LiquidGlassButton
               type="submit"
@@ -314,7 +316,7 @@ export const PhotoCommentsModal: React.FC<PhotoCommentsModalProps> = ({
               ) : (
                 <Send className="h-3.5 w-3.5" />
               )}
-              提交评价
+              {pick('提交评价', 'Submit')}
             </LiquidGlassButton>
           </div>
         </form>

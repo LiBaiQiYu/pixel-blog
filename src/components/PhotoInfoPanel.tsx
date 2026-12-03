@@ -5,6 +5,11 @@ import { Camera, MapPin } from 'lucide-react';
 import type { ThemeMode } from '../types/blog';
 import type { GalleryPhoto } from '../types/gallery';
 import { PhotoHistogram } from './PhotoHistogram';
+import {
+  localizePhoto,
+  translateExifLabel,
+  useLocale,
+} from '../lib/i18n';
 
 const PhotoMiniMap = lazy(() =>
   import('./PhotoMiniMap').then((module) => ({
@@ -226,55 +231,76 @@ export const PhotoInfoPanel: React.FC<PhotoInfoPanelProps> = ({
     return () => window.clearTimeout(timer);
   }, [coords !== null]);
 
+  const { locale, pick } = useLocale();
+  const localizedPhoto = useMemo(
+    () => localizePhoto(photo, locale),
+    [photo, locale]
+  );
+
   const sections = useMemo(() => {
     const base = photo.meta.sections?.length
       ? photo.meta.sections
       : [
           {
             id: 'exif',
-            title: 'EXIF // 拍摄参数',
+            title: pick('拍摄参数', 'EXIF PARAMETERS'),
             params: photo.meta.params,
           },
         ];
 
     return base.map((section) => {
-      if (section.id !== 'basic') return section;
+      const translatedParams = section.params.map((p) => ({
+        ...p,
+        label: translateExifLabel(p.label, locale),
+      }));
 
-      const params = [...section.params];
+      if (section.id !== 'basic') {
+        return {
+          ...section,
+          title: translateExifLabel(section.title, locale),
+          params: translatedParams,
+        };
+      }
+
+      const params = [...translatedParams];
       const add = (label: string, value: string) => {
         if (!params.some((param) => param.label === label)) {
           params.push({ label, value });
         }
       };
 
-      add('拍摄时间', dateFormatter.format(new Date(photo.date)));
-      add('相册', photo.category);
+      add(pick('拍摄时间', 'Captured'), dateFormatter.format(new Date(photo.date)));
+      add(pick('相册', 'Album'), localizedPhoto.categoryLabel);
       add(
-        '标签',
+        pick('标签', 'Tags'),
         photo.meta.tags?.length ? photo.meta.tags.join(' · ') : '—'
       );
 
-      return { ...section, params };
+      return {
+        ...section,
+        title: translateExifLabel(section.title, locale),
+        params,
+      };
     });
-  }, [photo]);
+  }, [photo, localizedPhoto, locale, pick]);
 
   return (
     <div className="space-y-4 text-slate-700 dark:text-slate-200">
       <div className="space-y-1.5">
         <div className="flex items-center gap-1.5 font-mono text-[10px] text-sky-600 dark:text-cyan-300">
           <Camera className="h-3 w-3" />
-          {photo.category}
-          {photo.place ? ` · ${photo.place}` : ''}
+          {localizedPhoto.categoryLabel}
+          {localizedPhoto.place ? ` · ${localizedPhoto.place}` : ''}
         </div>
         <h2 className="text-lg font-bold leading-snug text-slate-900 dark:text-white">
-          {photo.title}
+          {localizedPhoto.title}
         </h2>
         <div className="font-mono text-xs text-slate-600 dark:text-slate-300">
           {dateFormatter.format(new Date(photo.date))}
         </div>
-        {photo.description && (
+        {localizedPhoto.description && (
           <p className="pt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-            {photo.description}
+            {localizedPhoto.description}
           </p>
         )}
       </div>
@@ -286,7 +312,7 @@ export const PhotoInfoPanel: React.FC<PhotoInfoPanelProps> = ({
               <Suspense
                 fallback={
                   <div className="flex h-[150px] items-center justify-center rounded-xl border border-slate-300/60 bg-slate-100/60 font-mono text-[10px] text-slate-400 dark:border-white/15 dark:bg-slate-900/50">
-                    LOADING MAP...
+                    {pick('加载地图中…', 'LOADING MAP...')}
                   </div>
                 }
               >
@@ -294,7 +320,7 @@ export const PhotoInfoPanel: React.FC<PhotoInfoPanelProps> = ({
               </Suspense>
             ) : (
               <div className="flex h-[150px] items-center justify-center rounded-xl border border-slate-300/60 bg-slate-100/60 font-mono text-[10px] text-slate-400 dark:border-white/15 dark:bg-slate-900/50">
-                LOADING MAP...
+                {pick('加载地图中…', 'LOADING MAP...')}
               </div>
             ))}
           <div className="flex items-start gap-1.5 font-mono text-[11px]">
@@ -304,13 +330,16 @@ export const PhotoInfoPanel: React.FC<PhotoInfoPanelProps> = ({
                 <div className="text-sky-700 dark:text-cyan-200">
                   {formatCoords(coords.lat, coords.lon)}
                   {photo.meta.altitude !== null
-                    ? ` · 海拔 ${Math.round(photo.meta.altitude)} m`
+                    ? pick(
+                        ` · 海拔 ${Math.round(photo.meta.altitude)} m`,
+                        ` · Alt ${Math.round(photo.meta.altitude)} m`
+                      )
                     : ''}
                 </div>
               )}
-              {photo.locationName && (
+              {localizedPhoto.locationName && (
                 <div className="break-words leading-snug text-slate-500 dark:text-slate-400">
-                  {photo.locationName}
+                  {localizedPhoto.locationName}
                 </div>
               )}
             </div>
